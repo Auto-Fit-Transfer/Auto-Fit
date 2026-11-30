@@ -109,7 +109,6 @@ export function DietView(props: R6DietHomeProps & {
           </Text>
           {/* the quest "세 끼 기록" (a-diet.html): a mark for each of the three meals recorded that day */}
           <View accessibilityLabel={`세 끼 기록 ${mains} / 3`} accessible style={styles.mains}>
-            <Text style={styles.mainsLabel}>세 끼 중 {mains}끼 기록</Text>
             {[0, 1, 2].map((index) => (
               <View key={index} style={[styles.pip, index < mains && styles.pipOn]} />
             ))}
@@ -294,7 +293,7 @@ export function DietView(props: R6DietHomeProps & {
                   <Text style={recorded ? styles.body : styles.small}>
                     {recorded
                       ? meal.kcal == null ? '기록' : `${number(meal.kcal)}kcal`
-                      : meal.status === 'skipped' ? '건너뜀' : meal.kcal == null ? '예정' : `${number(meal.kcal)}kcal 예정`}
+                      : meal.status === 'skipped' ? '건너뜀' : meal.kcal == null ? '' : `${number(meal.kcal)}kcal`}
                   </Text>
                 </Pressable>
                 {open ? (
@@ -367,7 +366,8 @@ export function DietView(props: R6DietHomeProps & {
                 const height = day.kcal ? Math.max(4, Math.round((day.kcal / weekTop) * PLOT)) : 0;
                 return (
                   <View accessibilityLabel={`${day.date} ${day.kcal == null ? '기록 없음' : `${number(day.kcal)}킬로칼로리`}`} accessible key={day.date} style={styles.col}>
-                    {height ? <Text numberOfLines={1} style={styles.n}>{number(day.kcal)}</Text> : null}
+                    {/* only the chosen day says its number; the others are their bars (11/30: seven numbers was too much) */}
+                    {height && day.date === props.selectedDateKey ? <Text numberOfLines={1} style={styles.n}>{number(day.kcal)}</Text> : null}
                     {height ? <View style={[styles.weekBar, { height }, day.date === props.selectedDateKey && styles.weekBarOn]} /> : null}
                   </View>
                 );
@@ -436,7 +436,6 @@ function createStyles({ colors }: AppTheme) {
     back: { ...outline, alignItems: 'center', borderRadius: 14, boxShadow: ledge, height: 44, justifyContent: 'center', width: 44 },
     heading: { color: colors.ink, flex: 1, fontFamily: fontFamilies.galmuri11Bold, fontSize: 24, lineHeight: 28 },
     mains: { alignItems: 'center', flexDirection: 'row', gap: 4 },
-    mainsLabel: { color: colors.textSecondary, fontFamily: fontFamilies.galmuri11, fontSize: 12, lineHeight: 17, marginRight: 2 },
     pip: { backgroundColor: colors.surface, borderColor: colors.ink, borderRadius: 4, borderWidth: 2, height: 14, width: 14 },
     pipOn: { backgroundColor: colors.primary },
     over: { borderTopColor: colors.track, borderTopWidth: 2, paddingTop: 10 },

@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Polyline, Rect, Text as SvgText } from 'react-native-svg';
+import Svg, { Polyline, Rect } from 'react-native-svg';
 
 import CheckIcon from '@/assets/icons/ui/check.svg';
 import TargetIcon from '@/assets/icons/ui/target.svg';
@@ -95,11 +95,7 @@ function Spark({ values, label }: { values: number[]; label: string }) {
             y={point.y - 4}
           />
         ))}
-        {points.slice(1).map((point, index) => (
-          <SvgText fill={colors.textSecondary} fontFamily={fontFamilies.galmuri11} fontSize={12} key={index} opacity={0.7} textAnchor="middle" x={point.x} y={67}>
-            {signed(values[index + 1] - values[index], 1)}
-          </SvgText>
-        ))}
+        {/* no number under each step: the change is said once beside the line (11/30: four small numbers was too much) */}
       </Svg>
     </View>
   );

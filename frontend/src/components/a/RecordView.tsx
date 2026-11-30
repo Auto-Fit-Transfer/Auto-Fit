@@ -56,7 +56,7 @@ export interface RecordViewProps {
 }
 
 export function RecordView(props: RecordViewProps) {
-  const { period, range, canForward, goal, metric, value, left, bars, top, line, sums, listTitle, showAll, rows, loading, error, sheet } = props;
+  const { period, range, canForward, goal, metric, value, bars, top, line, sums, listTitle, showAll, rows, loading, error, sheet } = props;
   const { colors } = useAppTheme();
   const styles = useThemedStyles(createStyles);
   const insets = useSafeAreaInsets();
@@ -112,7 +112,6 @@ export function RecordView(props: RecordViewProps) {
               {seg(METRICS, metric, props.onMetric, true)}
               <View style={styles.hl}>
                 <Text style={styles.big}>{value}</Text>
-                {left ? <Text style={styles.note}>{left}</Text> : null}
               </View>
 
               <View style={styles.chart}>
@@ -121,7 +120,8 @@ export function RecordView(props: RecordViewProps) {
                     const height = bar.value > 0 ? Math.max(4, Math.round((bar.value / top) * PLOT)) : 0;
                     return (
                       <Pressable accessibilityLabel={`${bar.name} ${bar.text}`} accessibilityRole="button" accessibilityState={{ selected: bar.picked }} key={bar.key} onPress={() => props.onBar(bar.key)} style={styles.col}>
-                        {bar.value > 0 ? <Text numberOfLines={1} style={styles.n}>{bar.text}</Text> : null}
+                        {/* one number at a time: the picked bar, else today (11/30: a number on every bar was too much) */}
+                        {bar.value > 0 && (picked ? bar.picked : bar.now) ? <Text numberOfLines={1} style={styles.n}>{bar.text}</Text> : null}
                         {height ? <View style={[styles.bar, { height }, picked && !bar.picked && styles.barOff]} /> : null}
                       </Pressable>
                     );

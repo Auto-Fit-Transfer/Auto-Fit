@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -30,6 +31,7 @@ export interface ExerciseViewProps {
 }
 
 export function ExerciseView({ who, tierIndex, kinds, say, plan, main, links, more, error, onBack }: ExerciseViewProps) {
+  const [sayOpen, setSayOpen] = useState(false);
   const { colors } = useAppTheme();
   const styles = useThemedStyles(createStyles);
   const insets = useSafeAreaInsets();
@@ -76,9 +78,17 @@ export function ExerciseView({ who, tierIndex, kinds, say, plan, main, links, mo
             <View style={styles.face}>
               <HeroHead tier={tierIndex} who={who} />
             </View>
-            <View style={styles.say}>
-              <Text style={styles.sayText}>{say}</Text>
-            </View>
+            {/* the AI's reason in two lines; the rest one tap away (11/30: four lines of it was too much to read) */}
+            <Pressable
+              accessibilityRole={say.length > 60 ? 'button' : undefined}
+              accessibilityState={say.length > 60 ? { expanded: sayOpen } : undefined}
+              disabled={say.length <= 60}
+              onPress={() => setSayOpen((open) => !open)}
+              style={styles.say}
+            >
+              <Text numberOfLines={sayOpen ? undefined : 2} style={styles.sayText}>{say}</Text>
+              {say.length > 60 ? <Text style={styles.sayMore}>{sayOpen ? '접기' : '자세히'}</Text> : null}
+            </Pressable>
           </View>
         ) : null}
 
@@ -196,6 +206,7 @@ function createStyles({ colors }: AppTheme) {
       width: 40,
     },
     say: { ...outline, borderRadius: 14, flex: 1, paddingHorizontal: 13, paddingVertical: 8 },
+    sayMore: { color: colors.textSecondary, fontFamily: fontFamilies.galmuri11, fontSize: 12, lineHeight: 17, marginTop: 2, textDecorationLine: 'underline' },
     sayText: { ...p15, color: colors.ink },
 
     card: { ...outline, borderRadius: 18, boxShadow: soft, paddingBottom: 4, paddingHorizontal: 14, paddingTop: 14 },

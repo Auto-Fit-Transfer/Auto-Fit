@@ -8,10 +8,10 @@ import { RecordView, type RecordMetric } from '@/src/components/a/RecordView';
 const nothing = () => undefined;
 const WEEK = [['월', 29], ['화', 20], ['수', 8], ['목', 0], ['금', 0], ['토', 0], ['일', 0]] as const;
 const ROWS = [
-  { key: 'c', stopped: false, sub: '11월 18일 수요일 · 8분 · 30kcal', title: '크런치 외 2가지' },
-  { key: 'b', stopped: false, sub: '11월 17일 화요일 · 20분 · 70kcal', title: '스쿼트 외 3가지' },
-  { key: 'r', stopped: false, sub: '11월 16일 월요일 · 20분', title: '러닝 3.02km' },
-  { key: 'a', stopped: true, sub: '11월 16일 월요일 · 9분 · 30kcal', title: '스쿼트 외 3가지' },
+  { key: 'c', stopped: false, sub: '18일(수) · 8분', title: '크런치 외 2가지' },
+  { key: 'b', stopped: false, sub: '17일(화) · 20분', title: '스쿼트 외 3가지' },
+  { key: 'r', stopped: false, sub: '16일(월) · 20분', title: '러닝 3.02km' },
+  { key: 'a', stopped: true, sub: '16일(월) · 9분', title: '스쿼트 외 3가지' },
 ];
 
 export default function ARecordSample() {

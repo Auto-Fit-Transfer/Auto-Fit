@@ -28,13 +28,14 @@ const number = (value: unknown) => {
   return Number.isFinite(parsed) ? parsed : 0;
 };
 const dayName = (key: string) => `${koreanDate(key)} ${WEEKDAYS[new Date(`${key}T12:00:00`).getDay()]}`;
+// a row of the list: "18일(수)" (11/30: the month and the full weekday on every row was too long)
+const shortDay = (key: string) => `${Number(key.slice(8, 10))}일(${WEEKDAYS[new Date(`${key}T12:00:00`).getDay()]})`;
 const moveName = (log: unknown) => (log && typeof log === 'object' && 'exercise_name' in log ? String(log.exercise_name) : '');
 // The server keeps no routine name with a workout: it is named by its first move.
 const workoutName = (logs: unknown[]) => logs.length ? `${moveName(logs[0]) || '운동'}${logs.length > 1 ? ` 외 ${logs.length - 1}가지` : ''}` : '운동';
 const workoutSub = (session: Record<string, unknown>) => {
   const minutes = sessionMinutes(session.total_duration_seconds);
-  const calories = sessionCalories(session.total_calories_burned, session.completed_item_count);
-  return [`${dayName(sessionLocalDate(session.started_at))}요일`, minutes ? `${Math.round(minutes)}분` : null, calories ? `${Math.round(calories)}kcal` : null];
+  return [shortDay(sessionLocalDate(session.started_at)), minutes ? `${Math.round(minutes)}분` : null];
 };
 
 export default function ExerciseHistory() {
@@ -217,7 +218,7 @@ export default function ExerciseHistory() {
       range={week ? `${koreanDate(start)} – ${lastLabel}` : `${start.getFullYear()}년 ${start.getMonth() + 1}월`}
       rows={shown.map(({ row, run }) => run ? {
         key: run.running_session_id, stopped: false,
-        sub: `${dayName(sessionLocalDate(run.started_at))}요일 · ${Math.round(number(run.elapsed_seconds) / 60)}분`,
+        sub: `${shortDay(sessionLocalDate(run.started_at))} · ${Math.round(number(run.elapsed_seconds) / 60)}분`,
         title: `러닝 ${(number(run.distance_meters) / 1000).toFixed(2)}km`,
       } : {
         key: String(row!.session.exercise_session_id),
