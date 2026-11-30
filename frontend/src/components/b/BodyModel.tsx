@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { AccessibilityInfo, Animated, Easing, Image, StyleSheet, View, type ImageSourcePropType } from 'react-native';
-import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
+import { AccessibilityInfo, Animated, Easing, Image, Pressable, StyleSheet, View, type ImageSourcePropType } from 'react-native';
+import Svg, { Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 
 import { Text } from '@/src/components/common';
 import { BODY_PARTS, PART_NAMES, type BodyGender, type BodyPart } from '@/src/features/b/bodyParts';
@@ -135,8 +135,116 @@ export function BodyModel({ gender, parts }: { gender: BodyGender; parts: BodyPa
   );
 }
 
+// The report's week (report.html "잘한 것"): the same figure, the band passes down once and the week's parts colour in —
+// the most trained one fully, the others lighter — with a tag a part (most: black, none yet: a lilac ring) that opens its moves.
+// The map's ground is the grey the pictures fade into at both sides, top to bottom in 15 bands (make_layers.py prints
+// it): plain views, since an svg gradient drew a few shades lighter than the picture on the web and left an edge.
+const STUDIO: Record<BodyGender, string[]> = {
+  male: 'E2 E3 E3 E3 E3 E3 E4 E4 E4 E4 E3 E2 E2 E8 EB'.split(' ').map((v) => `#${v}${v}${v}`),
+  female: 'E6 E6 E6 E6 E7 E6 E7 E7 E6 E6 E7 E7 E7 E8 EA'.split(' ').map((v) => `#${v}${v}${v}`),
+};
+const MAP_H = 300;
+const TAG_SPOTS: Record<BodyPart, { side: 'left' | 'right'; top: string }> = {
+  upper: { side: 'left', top: '20%' },
+  core: { side: 'right', top: '38%' },
+  lower: { side: 'left', top: '62%' },
+};
+
+export function WeekBodyMap({ gender, times, onPart }: { gender: BodyGender; times: Record<BodyPart, number>; onPart: (part: BodyPart) => void }) {
+  const { colors } = useAppTheme();
+  const [width, setWidth] = useState(0);
+  const [reveal] = useState(() => new Animated.Value(0));
+  const [tags] = useState(() => new Animated.Value(0));
+  const most = ORDER.reduce<BodyPart | null>((best, part) => (times[part] > 0 && (!best || times[part] > times[best]) ? part : best), null);
+  const figW = (MAP_H * PIC_W) / PIC_H;
+
+  useEffect(() => {
+    if (!width) return;
+    let cancelled = false;
+    reveal.setValue(0); tags.setValue(0);
+    void AccessibilityInfo.isReduceMotionEnabled().then((still) => {
+      if (cancelled) return;
+      if (still) { reveal.setValue(1); tags.setValue(1); return; }
+      Animated.sequence([
+        Animated.delay(150),
+        Animated.timing(reveal, { duration: 1300, easing: Easing.bezier(0.6, 0, 0.2, 1), toValue: 1, useNativeDriver: false }),
+        Animated.timing(tags, { duration: 700, easing: Easing.out(Easing.cubic), toValue: 1, useNativeDriver: false }),
+      ]).start();
+    });
+    return () => { cancelled = true; };
+  }, [reveal, tags, width]);
+
+  const pic = PICTURES[gender];
+  return (
+    <View onLayout={(event) => setWidth(event.nativeEvent.layout.width)} style={styles.map}>
+      <View style={StyleSheet.absoluteFill}>
+        {STUDIO[gender].map((color, index) => <View key={index} style={{ backgroundColor: color, flex: 1 }} />)}
+      </View>
+      {width ? (
+        <>
+          <View style={[styles.figure, { left: (width - figW) / 2, width: figW }]}>
+            <Image source={pic.base} style={{ height: MAP_H, width: figW }} />
+            <Animated.View style={[styles.reveal, { height: reveal.interpolate({ inputRange: [0, 1], outputRange: [0, MAP_H] }), width: figW }]}>
+              {ORDER.filter((part) => times[part] > 0).map((part) => (
+                <Image key={part} source={pic[part]} style={[styles.layer, { height: MAP_H, opacity: part === most ? 1 : 0.7, width: figW }]} />
+              ))}
+            </Animated.View>
+          </View>
+          <Animated.View
+            pointerEvents="none"
+            style={[styles.band, {
+              opacity: reveal.interpolate({ inputRange: [0, 0.02, 0.92, 1], outputRange: [0, 1, 1, 0] }),
+              top: reveal.interpolate({ inputRange: [0, 1], outputRange: [-BAND, MAP_H] }),
+              width,
+            }]}
+          >
+            <Svg height={BAND} width={width}>
+              <Defs>
+                <LinearGradient id="wband" x1="0" x2="0" y1="0" y2="1">
+                  <Stop offset="0" stopColor={colors.lilac} stopOpacity={0} />
+                  <Stop offset="1" stopColor={colors.lilac} stopOpacity={0.75} />
+                </LinearGradient>
+              </Defs>
+              <Rect fill="url(#wband)" height={BAND} width={width} />
+            </Svg>
+          </Animated.View>
+          {ORDER.map((part, index) => {
+            const spot = TAG_SPOTS[part];
+            const shown = tags.interpolate({ inputRange: [index / 4, index / 4 + 0.5], outputRange: [0, 1], extrapolate: 'clamp' });
+            const kind = part === most ? 'most' : times[part] === 0 ? 'none' : 'some';
+            return (
+              <Animated.View key={part} style={[styles.tagSpot, { [spot.side]: 22, top: spot.top as `${number}%`, opacity: shown, transform: [{ translateY: shown.interpolate({ inputRange: [0, 1], outputRange: [6, 0] }) }] }]}>
+                <Pressable
+                  accessibilityLabel={`${PART_NAMES[part]} ${times[part]}번, 자세히 보기`}
+                  accessibilityRole="button"
+                  onPress={() => onPart(part)}
+                  style={[styles.tag, kind === 'most' && { backgroundColor: colors.aiCard }, kind === 'none' && styles.tagNone]}
+                >
+                  <Text style={[styles.tagText, kind === 'most' && { color: colors.onAi }]}>
+                    {PART_NAMES[part]} <Text style={[styles.tagNum, kind === 'most' && { color: colors.onAi }]}>{times[part]}번</Text>
+                  </Text>
+                  <Svg height={12} viewBox="0 0 24 24" width={12}>
+                    <Path d="M6 9l6 6 6-6" fill="none" stroke={kind === 'most' ? colors.onAi : '#010101'} strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.4} />
+                  </Svg>
+                </Pressable>
+              </Animated.View>
+            );
+          })}
+        </>
+      ) : null}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
-  card: { aspectRatio: PIC_W / PIC_H, backgroundColor: '#C3C2C4', borderRadius: 24, overflow: 'hidden' },
+  map: { height: MAP_H, overflow: 'hidden' },
+  figure: { height: MAP_H, position: 'absolute', top: 0 },
+  tagSpot: { position: 'absolute' },
+  tag: { alignItems: 'center', backgroundColor: '#FFFFFF', borderRadius: 999, flexDirection: 'row', gap: 5, minHeight: 36, paddingHorizontal: 13 },
+  tagNone: { borderColor: '#7B5CF0', borderWidth: 2 },
+  tagText: { color: '#010101', fontFamily: fontFamilies.pretendardMedium, fontSize: 12.5, lineHeight: 17 },
+  tagNum: { color: '#010101', fontFamily: fontFamilies.pretendardExtraBold, fontSize: 14 },
+  card: { aspectRatio: PIC_W / PIC_H, backgroundColor: '#E4E4E4', borderRadius: 24, overflow: 'hidden' },
   reveal: { left: 0, overflow: 'hidden', position: 'absolute', top: 0 },
   layer: { left: 0, position: 'absolute', top: 0 },
   band: { height: BAND, left: 0, position: 'absolute' },

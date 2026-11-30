@@ -20,6 +20,8 @@ export type HabitTierProgress = {
   next_level_points: number | null;
 };
 
+// week_points · week: this week's points in total and a day (back-end 2d19a51, in production since a973bab)
+export type HabitTierWeek = { today_points?: number; week_points?: number; week?: { date: string; points: number }[] };
 export function getHabitTierProgress() {
-  return apiRequest<{ progress: HabitTierProgress }>('/api/tier/progress', { method: 'GET' });
+  return apiRequest<{ progress: HabitTierProgress } & HabitTierWeek>('/api/tier/progress', { method: 'GET' });
 }

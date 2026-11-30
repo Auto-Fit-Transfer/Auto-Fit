@@ -5,7 +5,7 @@ import { ActivityIndicator, View } from 'react-native';
 import { getDietNutritionSummary } from '@/src/api/diet';
 import { getExerciseHistory } from '@/src/api/exercise';
 import { getHealthReport } from '@/src/api/healthReport';
-import { getHome } from '@/src/api/home';
+import { getHome, getProfile } from '@/src/api/home';
 import { getHabitTierProgress } from '@/src/api/tier';
 import type { ReportTrend } from '@/src/components/a/ReportViews';
 import { ReportView } from '@/src/components/b/ReportView';
@@ -16,10 +16,10 @@ import { countWeek, regionParts, weekFrame, weightLine, type WeekCount } from '@
 import { sessionLocalDate, sessionMinutes } from '@/src/features/exercise/weeklyMetrics';
 import { nutritionNumber } from '@/src/features/nutritionSummary';
 import { tierLook, type TierLook } from '@/src/features/tier/tierLook';
-import { chatCharacters, loadChatCharacter, type ChatCharacterId } from '@/src/features/chat/chatCharacters';
+import type { BodyGender } from '@/src/features/b/bodyParts';
 import { useAppTheme } from '@/src/theme';
 
-type Loaded = { count: WeekCount; trend: ReportTrend; tier: TierLook | null; name: string };
+type Loaded = { count: WeekCount; trend: ReportTrend; tier: TierLook | null; name: string; gender: BodyGender; points: { week: number; days: number } | null };
 
 const quiet = <T,>(promise: Promise<T>) => promise.catch(() => null);
 // A workout's exercises that were done, by name, with the parts the server stored (null on older records).
@@ -37,7 +37,7 @@ const doneMoves = (logs: unknown[]) =>
 async function loadReport(): Promise<Loaded | null> {
   const frame = weekFrame(new Date());
   const lived = frame.filter((day) => day.state !== 'later');
-  const [report, home, tier, history, meals, quests, steps] = await Promise.all([
+  const [report, home, tier, history, meals, quests, steps, profile] = await Promise.all([
     quiet(getHealthReport()),
     quiet(getHome()),
     quiet(getHabitTierProgress()),
@@ -45,6 +45,7 @@ async function loadReport(): Promise<Loaded | null> {
     Promise.all(lived.map((day) => quiet(getDietNutritionSummary(day.key)))),
     readQuestLog(),
     readSteps(lived.map((day) => day.key)),
+    quiet(getProfile()),
   ]);
   if (!report && !home && !tier && !history && meals.every((meal) => !meal)) return null;
 
@@ -79,6 +80,9 @@ async function loadReport(): Promise<Loaded | null> {
     },
     tier: tier ? tierLook(tier.progress) : null,
     name: home?.user_name.trim() || '회원',
+    // shortcut: 'other' or no answer shows the female figure (the service is aimed at women in their 20s-40s), as the workout result
+    gender: profile?.profile?.gender === 'male' ? 'male' : 'female',
+    points: typeof tier?.week_points === 'number' ? { week: tier.week_points, days: (tier.week ?? []).filter((day) => day.points > 0).length } : null,
   };
 }
 
@@ -90,12 +94,10 @@ export default function ReportScreen() {
   const [data, setData] = useState<Loaded | null>(null);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
-  const [characterId, setCharacterId] = useState<ChatCharacterId>('quni');
 
   useFocusEffect(
     useCallback(() => {
       let active = true;
-      void loadChatCharacter().then((character) => { if (active) setCharacterId(character.id); });
       void loadReport().then((loaded) => {
         if (!active) return;
         if (loaded) setData(loaded);
@@ -126,16 +128,16 @@ export default function ReportScreen() {
   }
   return (
     <ReportView
-      by={{ characterId, text: `${(chatCharacters.find((item) => item.id === characterId) ?? chatCharacters[0]).name}가 이번 주를 살펴봤어요` }}
       count={data.count}
       onAsk={(question) => router.push(question ? { pathname: '/chat', params: { ask: question } } : '/chat')}
       onBack={() => router.back()}
       onGo={(tab) => router.push(`/${tab}`)}
-      onPlan={(how) => router.push(how === 'adjust' ? '/exercise/condition?source=summary' : '/exercise/saved-routines')}
       onHistory={() => router.push('/exercise/history')}
       onRecords={() => router.push('/health-records')}
       onTier={() => router.push('/tier')}
       onUpload={() => router.push('/upload')}
+      gender={data.gender}
+      points={data.points}
       tier={data.tier}
       trend={data.trend}
     />
