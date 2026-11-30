@@ -10,6 +10,7 @@ from fastapi import HTTPException
 
 from backend.app.ai_server import AIEndpoint, AIServerClient, AIServerConfig
 from backend.app.chat_persona import ChatCharacterId
+from backend.app.chat_text import redact_chat_text
 from backend.app.http_client import client_scope
 
 
@@ -213,8 +214,9 @@ async def call_exercise_orchestrator(
 ) -> dict[str, Any]:
     context = {"active_exercise_session": snapshot} if snapshot else {}
     payload = {
-        "content": content,
-        "history": history or [],
+        "content": redact_chat_text(content),
+        "history": [{"role": item["role"], "content": redact_chat_text(item["content"])}
+                    for item in (history or [])[-6:]],
         "context": context,
         "pending_action": pending_action,
     }

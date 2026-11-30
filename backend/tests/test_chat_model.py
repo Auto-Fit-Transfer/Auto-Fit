@@ -87,7 +87,8 @@ def test_wire_contract_and_data_minimization(monkeypatch, character_id):
     httpx.Response(200, text="not json"),
     httpx.Response(200, json={"answer": " ", "model": "test"}),
     httpx.Response(200, json={"answer": 123, "model": "test"}),
-    httpx.Response(200, json={"answer": "x" * 4001, "model": "test"}),
+    httpx.Response(200, json={"answer": "부분 답변", "model": "test", "status": "incomplete"}),
+    httpx.Response(200, json={"answer": "현재 답변 생성이 지연되고 있습니다. 잠시 후 다시 질문해 주세요.", "model": "test"}),
     httpx.Response(200, json={"answer": "ok"}),
     httpx.Response(200, content=b"x" * 65537),
 ])

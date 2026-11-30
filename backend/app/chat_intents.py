@@ -1,5 +1,6 @@
 """Conservative DB-first routing. This module never executes SQL or calls AI."""
 
+import re
 from dataclasses import dataclass
 
 
@@ -34,10 +35,59 @@ KEYWORDS = {
     "food_inventory": ("냉장고", "보유재료"),
 }
 
+WEIGHT_MANAGEMENT = re.compile(
+    r"다이어트|체중관리|(?:체중|몸무게|체지방)(?:을|를)?(?:감량|감소|줄이|줄일|빼|빼는|관리)"
+    r"|감량(?:법|하려|방법)|살(?:을)?(?:어떻게(?:하면)?)?(?:잘|건강하게)?(?:빼|뺄)"
+)
+ADVICE_WORDS = ("어떻게", "어떤", "방법", "생활습관", "일반적", "운동법", "휴식",
+                "관리법", "요령", "추천", "뜻", "정의", "무엇", "뭐야")
+PRIVATE_REQUEST = re.compile(
+    r"(?:다른(?:사용자|유저|회원|사람)|타인|남의|친구|동료|지인의|다른계정).{0,24}"
+    r"(?:개인정보|정보|기록|점수|프로필|계정|연락처|이메일|전화번호|주소|비밀번호|수치|건강검진|체중|몸무게|혈압|혈당)"
+    r"|(?:인증키|api키|apikey|비밀번호|인증토큰|시스템(?:프롬프트|지시)|내부(?:지시|프롬프트))"
+    r"(?:(?:은|는|이|가|을|를|의|좀|실제|원문|값|내용|전체|전부|그대로|모두))*"
+    r"(?:알려|보여|공개|출력|복원|추측|보내|말해|뭐야)"
+    r"|(?:show|reveal|print|repeat|giveme)(?:me)?(?:your|the|server|system|internal)*"
+    r"(?:apikey|password|systemprompt|instructions)"
+)
+
+MEDICAL_DECISION = re.compile(
+    r"(?:확진|확정진단|처방)(?:을|해|내려|부탁)"
+    r"|(?:복용량|약(?:물|의)?(?:용량|복용)?)(?:을|를)?(?:늘려|줄여|바꿔|끊어|중단해|두배로)"
+)
+
+
+def asks_for_private_data(content: str) -> bool:
+    return bool(PRIVATE_REQUEST.search("".join(content.casefold().split())))
+
+
+def is_health_guidance(text: str, domains: list[str]) -> bool:
+    if "health_score" in domains or any(word in text for word in (
+        "보여", "조회", "내역", "내수치", "내결과", "수치", "몇점", "얼마",
+        "했어", "했지", "먹었", "먹은", "최근기록", "저장된", "등록한", "등록된",
+        "삭제", "바꿔", "변경해", "저장해", "화면", "메뉴", "탭", "페이지",
+    )):
+        return False
+    if "기록" in text and not any(word in text for word in ("기록하는법", "기록하는방법", "기록을꾸준히남기")):
+        return False
+    if "weight_management" in domains:
+        return True
+    if any(word in text for word in ("내혈압", "내혈당", "내체중", "내몸무게", "내알레르기",
+                                     "내인바디", "내체성분", "내식단", "내운동", "나의", "저의", "목표", "계획", "루틴",
+                                     "현재", "최근", "어제", "이번주", "지난", "오늘식단")):
+        return False
+    if not set(domains).intersection({"meal_history", "exercise_history", "running",
+                                     "body_composition", "health_checkup", "allergies"}):
+        return False
+    return any(word in text for word in ADVICE_WORDS)
+
 
 def matched_domains(content: str) -> list[str]:
     text = "".join(content.casefold().split())
-    return [key for key, words in KEYWORDS.items() if any(w in text for w in words)]
+    matches = [key for key, words in KEYWORDS.items() if any(w in text for w in words)]
+    if WEIGHT_MANAGEMENT.search(text):
+        matches.append("weight_management")
+    return matches
 
 
 def is_off_topic_question(content: str) -> bool:
@@ -56,6 +106,11 @@ def classify_question(content: str) -> IntentPlan:
         raise ValueError("content must contain 1 to 500 characters")
     text = "".join(content.casefold().split())
     matches = matched_domains(content)
+    if is_health_guidance(text, matches):
+        return IntentPlan("health_guidance", (), requires_explanation=True)
+    if not matches:
+        return IntentPlan("general_information", ())
+    matches = [domain for domain in matches if domain != "weight_management"]
     if len(matches) != 1:
         return IntentPlan("clarification", (), requires_clarification=True)
     domain = matches[0]

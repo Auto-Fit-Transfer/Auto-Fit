@@ -20,12 +20,13 @@ def test_supported_questions(question, intent):
     assert not plan.requires_clarification
 
 
-@pytest.mark.parametrize("question", [
-    "안녕", "그건 왜 그래?", "건강점수랑 체중 알려줘", "select * from profiles",
+@pytest.mark.parametrize("question,intent", [
+    ("안녕", "general_information"), ("그건 왜 그래?", "general_information"),
+    ("건강점수랑 체중 알려줘", "clarification"), ("select * from profiles", "general_information"),
 ])
-def test_ambiguous_questions_do_not_select_personal_tables(question):
+def test_questions_without_a_single_record_target_do_not_select_personal_tables(question, intent):
     plan = classify_question(question)
-    assert plan.requires_clarification
+    assert plan.intent == intent
     assert plan.tables == ()
 
 

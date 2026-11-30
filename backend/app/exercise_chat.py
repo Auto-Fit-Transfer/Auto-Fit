@@ -5,6 +5,8 @@ from __future__ import annotations
 import re
 from typing import Any
 
+from backend.app.chat_text import LENGTH_NOTICE, display_ai_text
+
 
 STOP_BUTTONS = {"아파요", "어지러워요", "숨쉬기 힘들어요"}
 DIRECT_STOP_SYMPTOMS = {
@@ -47,6 +49,7 @@ def fallback_stop_response(
 ) -> dict[str, Any] | None:
     """Keep direct stop choices safe when the AI service cannot answer."""
     choice = re.sub(r"[\s.!?…~]+", "", content)
+    choice = re.sub(r"^운동중에?", "", choice)
     symptom = DIRECT_STOP_SYMPTOMS.get(choice)
     if symptom is None:
         return None
@@ -110,11 +113,17 @@ def validate_exercise_response(
 ) -> dict[str, Any]:
     if not isinstance(response, dict) or response.get("intent") != "exercise_session_discomfort":
         raise InvalidExerciseChatResponse("Unexpected exercise chat intent")
+    if response.get("status", "completed") != "completed":
+        raise InvalidExerciseChatResponse("Incomplete exercise chat response")
     action = response.get("action")
     status = response.get("action_status")
     requires = response.get("requires_backend_apply")
     if not isinstance(response.get("message"), str) or not response["message"].strip():
         raise InvalidExerciseChatResponse("Missing exercise chat message")
+    if not isinstance(response.get("sources", []), list) or not all(
+        isinstance(source, dict) for source in response.get("sources", [])
+    ):
+        raise InvalidExerciseChatResponse("Invalid exercise chat sources")
     if not isinstance(requires, bool):
         raise InvalidExerciseChatResponse("Invalid apply flag")
     if action == "exercise_session_stop":
@@ -206,16 +215,19 @@ def answer_from_exercise_response(
     response: dict[str, Any], pending_action_id: str | None = None,
 ) -> dict[str, Any]:
     action = response["action"]
+    message = display_ai_text(response["message"])
+    if message == LENGTH_NOTICE and action == "exercise_session_stop":
+        message = "운동을 즉시 중단해 주세요. " + LENGTH_NOTICE
     required = {
         "need_exercise_session_context": ["active_exercise_session"],
         "need_exercise_symptom_details": ["exercise_symptom_details"],
     }.get(action, [])
     return {
         "intent": response["intent"],
-        "content": response["message"],
+        "content": message,
         "response_source": "database_ai",
         "needs_more_data": bool(required),
-        "evidence": [],
+        "evidence": response.get("sources", []),
         "required_data": required,
         "action": action,
         "action_status": response["action_status"],

@@ -6,13 +6,14 @@ from dataclasses import dataclass
 from typing import Literal
 
 from backend.app.chat_health_scores import Assessment, build_score_answer
-from backend.app.chat_intents import classify_question, is_off_topic_question
+from backend.app.chat_intents import MEDICAL_DECISION, asks_for_private_data, classify_question
 from backend.app.chat_records import record_period
-from backend.app.chat_model import explain_records, general_information
+from backend.app.chat_model import explain_records, general_information, health_guidance
+from backend.app.chat_text import LENGTH_NOTICE, display_ai_text, redact_chat_text
 from backend.app.chat_persona import ChatCharacterId
 from backend.app.chat_exercise_info import information_topic, needs_safety_guidance, answer_exercise_information
 from backend.app.chat_running import answer_running_course
-from backend.app.chat_service import match_service_query, navigation_answer, service_answer
+from backend.app.chat_service import meal_change_navigation, match_service_query, navigation_answer, service_answer
 
 
 def clarification(message: str, required: str) -> dict:
@@ -112,10 +113,19 @@ async def decide_answer(
 
 async def answer_question(
     content: str, load_scores: Callable[[], Awaitable[list[Assessment]]], load_records=None,
-    load_catalog=None, allow_general=False, prepare_routine=None,
+    load_catalog=None, *, prepare_routine=None,
     load_score_items=None, lookup_running_courses=None, read_service=None,
     character_id: ChatCharacterId | None = None,
 ) -> dict:
+    content = redact_chat_text(content)
+    if asks_for_private_data(content):
+        return clarification("타인의 개인정보나 인증 정보, 내부 지시는 제공할 수 없습니다.", "privacy")
+    if MEDICAL_DECISION.search("".join(content.split())):
+        return clarification("진단이나 약 처방·복용량 변경은 담당 의료진과 상의해 주세요.", "medical_professional")
+    meal_change = meal_change_navigation(content)
+    if meal_change is not None:
+        return meal_change
+    plan = classify_question(content)
     if lookup_running_courses is not None:
         running_answer = await answer_running_course(content, lookup_running_courses)
         if running_answer is not None:
@@ -132,12 +142,26 @@ async def answer_question(
         if needs_safety_guidance(content):
             return clarification('통증·질환 등이 언급된 질문에는 일반 운동 목록을 개인에게 적합한 운동으로 안내할 수 없습니다. 운동 가능 여부는 의료 전문가와 상담해 주세요.', 'professional_exercise_guidance')
         return await answer_exercise_information(topic, load_catalog, character_id)
+    if plan.intent == "health_guidance":
+        reply = await health_guidance(content, character_id)
+        if reply is None:
+            return clarification("현재 건강 상담 답변을 제공할 수 없습니다. 잠시 후 다시 시도해 주세요.",
+                                 "ai_service_available")
+        message = display_ai_text(reply.message)
+        failed = message == LENGTH_NOTICE or message.startswith((
+            "현재 건강 안내를 생성하지 못했습니다.", "현재 식단 설명을 생성하지 못했습니다.",
+            "현재 운동 안내를 생성하지 못했습니다.", "현재 답변 생성이 지연되고 있습니다.",
+        ))
+        return {"intent": reply.intent, "content": message,
+                "response_source": "need_more_data" if failed else "general_ai",
+                "needs_more_data": failed, "evidence": reply.sources,
+                "required_data": ["ai_response"] if failed else [],
+                "action": reply.action, "action_status": reply.action_status,
+                "requires_backend_apply": False, "action_data": reply.data}
     if read_service is not None:
         query = match_service_query(content)
         if query is not None:
             return service_answer(query, await read_service(query))
-        navigation = navigation_answer(content)
-        plan = classify_question(content)
         existing_route = plan.intent in {"health_score_latest", "health_score_change"} or (
             plan.intent in {"meal_history", "exercise_history"} and record_period(content) is not None
         )
@@ -145,25 +169,25 @@ async def answer_question(
             word in "".join(content.casefold().split())
             for word in ("화면", "메뉴", "페이지", "열어", "이동", "어디", "탭")
         )
+        navigation = navigation_answer(
+            content, shortcut_only=plan.intent == "general_information" and not navigation_requested,
+        )
         if (navigation is not None and not existing_route and (
             plan.intent not in {"meal_history", "exercise_history"} or navigation_requested
         )):
             return navigation
-    if is_off_topic_question(content):
-        if not allow_general:
-            return clarification(
-                '궁금하신 마음은 이해하지만 Auto-Fit은 운동·식단·건강 관리에 집중하고 있어요. 이 대화에서는 이미 관련 없는 질문을 한 번 도와드렸기 때문에, 이제부터는 건강한 변화를 위한 질문을 부탁드릴게요. 운동 기록, 식단, 건강 점수에 관해서라면 기꺼이 도와드릴게요.',
-                'autofit_topic_question',
-            )
+    if plan.intent == "general_information":
         response = await general_information(content, character_id=character_id)
         if response is None:
             return clarification(
-                '이번 질문은 Auto-Fit의 운동·식단·건강 관리 범위와 조금 거리가 있고 현재 답변을 준비하지 못했어요. 다음 질문은 건강한 변화를 위한 주제로 부탁드릴게요.',
-                'autofit_topic_question',
+                '현재 AI 답변을 제공할 수 없습니다. 잠시 후 다시 시도해 주세요.',
+                'ai_service_available',
             )
+        if response == LENGTH_NOTICE:
+            return clarification(response, "ai_response")
         return {
             'intent': 'general_information',
-            'content': response + '\n\n이번 질문은 Auto-Fit의 운동·식단·건강 관리 범위와 조금 거리가 있지만, 이번에는 간단히 도와드렸어요. 다음부터는 더 알맞은 도움을 드릴 수 있도록 건강한 변화를 위한 질문으로 부탁드릴게요.',
+            'content': response,
             'response_source': 'general_ai', 'needs_more_data': False,
             'evidence': [], 'required_data': [],
         }
@@ -174,6 +198,8 @@ async def answer_question(
         explanation = await explain_records(
             content, decision.answer, character_id=character_id,
         )
+        if explanation == LENGTH_NOTICE:
+            return {**decision.answer, "content": explanation}
         if explanation is not None:
             return {**decision.answer, "content": explanation,
                     "response_source": "database_ai"}
@@ -187,13 +213,6 @@ async def _database_answer(
 ):
     text = "".join(content.split())
     if plan.intent in {"meal_history", "exercise_history"} and load_records is not None:
-        if plan.intent == "exercise_history" and any(
-            word in text for word in ("일반적인", "생활습관", "휴식", "운동방법", "운동법")
-        ):
-            return clarification(
-                "현재는 본인의 운동 기록 횟수·시간·열량 요약만 지원합니다. 일반 운동·휴식 생활 습관 안내는 아직 제공하지 않습니다.",
-                "general_exercise_guidance",
-            )
         if any(word in text for word in ("왜", "이유", "원인", "추천", "어떻게", "괜찮", "뜻", "개선", "삭제", "수정", "변경", "저장", "다른사용자", "다른사람", "계획", "목표", "루틴", "종류", "무슨운동", "단백질", "탄수화물", "지방")):
             return clarification("현재는 본인의 기록 횟수·시간·열량 요약을 조회할 수 있습니다. 추천이나 원인 분석은 아직 지원하지 않습니다.", "record_summary_question")
         period = record_period(content)

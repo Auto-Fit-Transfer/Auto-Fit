@@ -12,6 +12,7 @@ from backend.app.ai_server import AIServerError
 from backend.app.chat_storage import ChatStore
 from backend.app.exercise_chat import (
     InvalidExerciseChatResponse,
+    answer_from_exercise_response,
     validate_exercise_response,
 )
 from backend.app.exercise_chat_service import ExerciseChatStore
@@ -164,12 +165,12 @@ def test_orchestrator_receives_only_session_context_and_server_pending(monkeypat
     monkeypatch.setattr(exercise_chat_service, "AIServerClient", FakeAIClient)
     result = asyncio.run(exercise_chat_service.call_exercise_orchestrator(
         "configured", "네", SNAPSHOT, pending_action=PENDING_PAYLOAD,
-        history=[{"role": "assistant", "content": "괜찮으신가요?"}],
+        history=[{"role": "assistant", "content": "qa@example.test 괜찮으신가요?"}],
     ))
     assert result["action"] == "confirm_exercise_adjustment"
     assert payloads == [{
         "content": "네",
-        "history": [{"role": "assistant", "content": "괜찮으신가요?"}],
+        "history": [{"role": "assistant", "content": "[비공개] 괜찮으신가요?"}],
         "context": {"active_exercise_session": SNAPSHOT},
         "pending_action": PENDING_PAYLOAD,
     }]
@@ -326,7 +327,7 @@ def test_unable_to_apply_stop_never_changes_an_active_session(client, monkeypatc
 
 
 @pytest.mark.parametrize("choice,symptom", [
-    ("아파요", "pain"), ("어지러워요", "dizziness"),
+    ("아파요", "pain"), ("어지러워요", "dizziness"), ("운동 중 어지러워", "dizziness"),
     ("숨쉬기 힘들어요", "breathing"), ("아파요!", "pain"),
 ])
 def test_direct_stop_choice_records_event_and_stops_when_ai_is_unavailable(
@@ -542,6 +543,21 @@ def test_response_rejects_cross_session_pending_and_unsafe_guidance():
     del missing_guidance["data"]["safety_guidance"]
     with pytest.raises(InvalidExerciseChatResponse):
         validate_exercise_response(missing_guidance, SNAPSHOT)
+
+
+@pytest.mark.parametrize("build", [stop_response, proposal])
+def test_overlong_message_keeps_validated_action_and_sources(build):
+    raw = build()
+    raw.update(message="🙂\t" * 301, sources=[{"title": "모의 자료", "source_org": "모의 기관"}])
+    validated = validate_exercise_response(raw, SNAPSHOT)
+    answer = answer_from_exercise_response(validated, PENDING if raw.get("pending_action") else None)
+    assert "300자" in answer["content"] and "🙂" not in answer["content"]
+    assert answer["action_data"] == raw["data"] and answer["evidence"] == raw["sources"]
+    assert answer["action"] == raw["action"] and answer["action_status"] == raw["action_status"]
+    if raw.get("pending_action"):
+        assert answer["pending_action_id"] == PENDING and validated["pending_action"] == PENDING_PAYLOAD
+    else:
+        assert "운동을 즉시 중단" in answer["content"]
 
 
 def test_bare_severity_answer_keeps_exercise_followup_context(client, monkeypatch):

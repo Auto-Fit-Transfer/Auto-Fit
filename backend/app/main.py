@@ -13,6 +13,7 @@ from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal, ROUND_HALF_UP
 from math import ceil
 from typing import Annotated, Any, Literal
+from weakref import WeakValueDictionary
 from uuid import UUID, uuid4
 from zoneinfo import ZoneInfo
 
@@ -32,7 +33,6 @@ from backend.app.chat_health_scores import (
 )
 from backend.app.chat_answers import answer_question
 from backend.app.chat_exercise_info import load_exercise_types
-from backend.app.chat_intents import is_off_topic_question
 from backend.app.chat_model import get_model_config, request_model
 from backend.app.chat_records import answer_records
 from backend.app.chat_storage import CHAT_FIELDS, MESSAGE_FIELDS, ChatStore, fail as chat_fail, project
@@ -129,6 +129,9 @@ from backend.app.security import (
 KST = ZoneInfo("Asia/Seoul")
 logger = logging.getLogger("uvicorn.error")
 CHAT_REQUEST_TIMEOUT_SECONDS = 70
+# Serialize overlapping requests with the same DB idempotency key in this API
+# process, so the second request can replay before spending another AI call.
+CHAT_MESSAGE_LOCKS: WeakValueDictionary[tuple[str, UUID], asyncio.Lock] = WeakValueDictionary()
 EXERCISE_ANALYSIS_LOCKS: dict[tuple[str, str], asyncio.Lock] = defaultdict(asyncio.Lock)
 DIET_GENERATION_LOCKS: dict[tuple[str, date], asyncio.Lock] = defaultdict(asyncio.Lock)
 DUMMY_FOOD_NAME_PREFIX = re.compile(r"^\[DUMMY[^\]]*\]\s*", re.IGNORECASE)
@@ -5299,6 +5302,9 @@ async def preview_chat_answer(
     limiter: ChatRateLimiter = Depends(get_chat_access),
 ) -> dict[str, Any]:
     await limiter.check("answers")
+    if should_route_exercise_message(body.content):
+        stop = fallback_stop_response(body.content, None)
+        return {"answer": answer_from_exercise_response(stop) if stop else unavailable_exercise_answer()}
     async def load_scores():
         return await fetch_scores(settings.supabase_url, service_headers(settings), user.id)
 
@@ -5331,7 +5337,6 @@ async def preview_chat_answer(
         load_score_items=load_score_items,
         lookup_running_courses=lookup_running_courses,
         read_service=read_service,
-        allow_general=True,
         character_id=character_id,
     )
     return {"answer": answer}
@@ -5608,7 +5613,8 @@ async def send_chat_message(
     session_state = None
     pending_payload = None
     try:
-        async with asyncio.timeout(CHAT_REQUEST_TIMEOUT_SECONDS):
+        lock = CHAT_MESSAGE_LOCKS.setdefault((store.user_id, body.client_message_id), asyncio.Lock())
+        async with asyncio.timeout(CHAT_REQUEST_TIMEOUT_SECONDS), lock:
             result = await store.exchange(chat_id, body.client_message_id, body.content)
             if result is None:
                 await limiter.check("answers")
@@ -5646,19 +5652,15 @@ async def send_chat_message(
                             action_answer = await answer_running_course(
                                 f"{body.content} 러닝 코스", lookup_running_courses,
                             )
-                    allow_general = False
-                    if is_off_topic_question(body.content):
-                        allow_general = not await store.has_general_ai_answer(chat_id)
                     answer = action_answer or await answer_question(
                         body.content,
                         load_scores,
                         load_records,
                         load_catalog,
-                        allow_general,
-                        generate_routine,
-                        load_score_items,
-                        lookup_running_courses,
-                        read_service,
+                        prepare_routine=generate_routine,
+                        load_score_items=load_score_items,
+                        lookup_running_courses=lookup_running_courses,
+                        read_service=read_service,
                         character_id=character_id,
                     )
                 if pending_payload is not None:

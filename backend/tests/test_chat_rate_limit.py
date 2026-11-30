@@ -84,10 +84,7 @@ def test_completed_replay_skips_answer_quota(monkeypatch,replay):
     async def exchange(self,*args):
         if replay or len(args)==4:return {'is_replay':replay,'assistant_message':{'content':'test'}}
         return None
-    async def has_general_ai_answer(self, chat_id):
-        return False
     monkeypatch.setattr(ChatStore,'exchange',exchange)
-    monkeypatch.setattr(ChatStore,'has_general_ai_answer',has_general_ai_answer)
     async def messages(self, chat_id, limit, before):
         return {'messages': []}
     monkeypatch.setattr(ChatStore,'messages',messages)

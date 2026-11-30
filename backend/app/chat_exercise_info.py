@@ -2,6 +2,7 @@
 import httpx
 from backend.app.chat_model import exercise_information
 from backend.app.chat_persona import ChatCharacterId
+from backend.app.chat_text import LENGTH_NOTICE
 from backend.app.chat_storage import fail
 from backend.app.http_client import client_scope
 
@@ -61,8 +62,11 @@ async def answer_exercise_information(
         answer['content'] = '공용 운동 목록에서 찾은 '+topic+' 운동 종류입니다.\n'+ '\n'.join('- '+name for name in dict.fromkeys(matches[:5])) + '\n일반적인 종류 안내이며 개인 맞춤 추천은 아닙니다.'
         return answer
     explanation = await exercise_information(topic, character_id=character_id)
+    if explanation == LENGTH_NOTICE:
+        return {**answer, 'response_source': 'need_more_data', 'needs_more_data': True,
+                'content': explanation, 'required_data': ['ai_response']}
     if explanation is not None:
-        return {**answer, 'response_source':'general_ai', 'content':'공용 DB에 해당 운동 항목이 없어 AI의 일반 정보를 안내합니다. 개인 맞춤 추천은 아닙니다.\n'+explanation}
+        return {**answer, 'response_source':'general_ai', 'content':explanation}
     return {**answer, 'response_source':'need_more_data', 'needs_more_data':True,
             'content':'공용 DB에 해당 운동 항목이 없고 현재 AI 안내를 제공할 수 없습니다. 잠시 후 다시 시도해 주세요.',
             'required_data':['exercise_catalog_or_ai']}

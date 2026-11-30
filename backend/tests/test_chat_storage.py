@@ -50,7 +50,6 @@ def test_send_or_replay(client, monkeypatch, replay):
     async def no_score_query(*args):
         pytest.fail("Replay and unsupported questions should not query scores")
     monkeypatch.setattr(ChatStore, "exchange", exchange)
-    monkeypatch.setattr(ChatStore, "has_general_ai_answer", AsyncMock(return_value=False))
     monkeypatch.setattr(main, "fetch_scores", no_score_query)
     result = client.post(f"/api/chats/{CHAT}/messages", json={"client_message_id": REQUEST, "content": " 안녕 "})
     assert result.status_code == (200 if replay else 201)
@@ -67,7 +66,6 @@ def test_selected_character_does_not_prefix_a_backend_greeting(
         return {"is_replay": False, "assistant_message": answer}
 
     monkeypatch.setattr(ChatStore, "exchange", exchange)
-    monkeypatch.setattr(ChatStore, "has_general_ai_answer", AsyncMock(return_value=False))
     result = client.post(
         f"/api/chats/{CHAT}/messages",
         headers={"X-AutoFit-Character": character_id},
@@ -75,10 +73,7 @@ def test_selected_character_does_not_prefix_a_backend_greeting(
     )
     assert result.status_code == 201
     answer = result.json()["assistant_message"]
-    assert answer["content"] == (
-        "이번 질문은 Auto-Fit의 운동·식단·건강 관리 범위와 조금 거리가 있고 "
-        "현재 답변을 준비하지 못했어요. 다음 질문은 건강한 변화를 위한 주제로 부탁드릴게요."
-    )
+    assert answer["content"] == "현재 AI 답변을 제공할 수 없습니다. 잠시 후 다시 시도해 주세요."
     assert answer["intent"] == "clarification"
     assert answer["needs_more_data"] is True
     assert answer["evidence"] == []

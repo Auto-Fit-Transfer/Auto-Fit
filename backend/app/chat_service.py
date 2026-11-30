@@ -305,7 +305,7 @@ def service_answer(query: ServiceQuery, payload: dict | None) -> dict:
     }
 
 
-def navigation_answer(content: str) -> dict | None:
+def navigation_answer(content: str, *, shortcut_only: bool = False) -> dict | None:
     text = "".join(content.casefold().split())
     if any(word in text for word in ("러닝", "런닝", "달리기")) and "코스" in text and any(
         word in text for word in ("생성", "만들", "짜줘")
@@ -330,10 +330,24 @@ def navigation_answer(content: str) -> dict | None:
         (("프로필", "설정", "계정"), "/profile", "프로필"),
     )
     for words, route, label in routes:
+        if shortcut_only and text.removesuffix("해줘") not in words:
+            continue
         if any(word in text for word in words):
             return {
                 "intent": "service_navigation", "content": f"{label} 기능은 앱에서 이용할 수 있어요. {label} 화면을 열어 이어서 진행해 주세요.",
                 "response_source": "database", "needs_more_data": False,
                 "evidence": [_navigation(route, label)], "required_data": [],
             }
+    return None
+
+
+def meal_change_navigation(content: str) -> dict | None:
+    text = "".join(content.split())
+    meal_words = ("식단", "식사", "아침", "점심", "저녁", "간식", "끼니")
+    change_words = ("바꿔", "바꾸고", "바꿀래", "변경해", "교체해", "다시추천해")
+    if any(word in text for word in meal_words) and any(word in text for word in change_words):
+        return {"intent": "service_navigation", "response_source": "database",
+                "content": "주간 식단 화면에서 원하는 요일과 끼니의 ‘다시 추천’을 누르고 변경을 확인해 주세요.",
+                "needs_more_data": False, "required_data": [],
+                "evidence": [_navigation("/diet/weekly", "주간 식단")]}
     return None
