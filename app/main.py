@@ -1,5 +1,6 @@
 from fastapi import FastAPI
 
+from app.core.chat_request_logging import ChatRequestLoggingMiddleware
 from app.routers.analysis_router import router as analysis_router
 from app.routers.body_router import router as body_router
 from app.routers.chat_router import router as chat_router
@@ -30,6 +31,8 @@ app = FastAPI(
         "health analysis, diet, recipes, and exercise"
     ),
 )
+
+app.add_middleware(ChatRequestLoggingMiddleware)
 
 
 app.include_router(health_router)

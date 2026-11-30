@@ -12,7 +12,7 @@
 
 | 항목 | 값 |
 |---|---|
-| 문서 버전 | 1.13 |
+| 문서 버전 | 1.14 |
 | 최초 작성일 | 2026-11-02 |
 | 최종 갱신일 | 2026-11-30 |
 | 대상 | Frontend, Backend, AI Server, 배포·인프라 담당자 |
@@ -1307,3 +1307,22 @@ Repository에는 다음 영역의 테스트가 존재한다.
 - 검증: 챗봇 분류·두 답변 서비스·건강점수·러닝·persona·운동 중 안전·길이·OpenAPI 회귀 `117 passed`. pytest가 수집하지 않던 기존 실행형 검증 4개(API 통합, 계약 예제, 보안 경계, 동시 요청 격리)는 `main()`을 직접 실행해 모두 통과
 - 검증 범위: 299/300/301자 경계, Unicode·공백·줄바꿈·탭, API 직렬화, 긴 답변의 안전 조건 보존 방식, 개인정보 마스킹, incomplete·빈 답변·예외 fallback, 공용 코스 이름 보존을 fake 응답으로 확인. Windows 비동기 테스트는 같은 가상환경에서 제한 밖 실행. 실제 OpenAI·외부 공급자·운영 서버 호출 없음
 - 인계 파일: [챗봇 일반 질문 허용 Backend 수정 제안](chat_general_questions_backend_proposal_2026-11-30.md)
+
+## 2026-11-30 · 채팅 HTTP 요청 ID·수신 로그
+
+- 상태: AI Server 로컬 구현·검증 완료. 미커밋·미배포이며 운영 요청 건수는 아직 측정하지 않음
+- 목적: 앱 표시 메시지 수, Backend 전송·재시도 수, AI 실제 HTTP 수신 수, LLM 호출 수를 혼동하지 않고 같은 요청 단위로 대조
+- 구현: `app/core/chat_request_logging.py`의 순수 ASGI 미들웨어를 `app/main.py`에 등록. 정확히 `POST /chat`, `POST /chat/orchestrate`만 관측하고 본문을 읽거나 버퍼링하지 않음. 다른 API·메서드·끝 슬래시 리디렉션은 전용 집계 대상이 아님
+- 입력: 선택적 `X-Request-ID`에는 Backend가 논리적 메시지별로 생성한 하이픈 포함 UUIDv4 하나를 전달. 대문자는 소문자로 정규화하며 누락·형식 오류·중복 헤더는 원값 출력 없이 새 UUIDv4로 대체. 기존 호출을 거절하지 않음
+- 수신 식별: 매 HTTP 수신마다 새 `call_id`를 생성하여 관측 응답에 `X-Request-ID`, `X-AutoFit-Call-ID`를 추가. 내부 응답이 같은 헤더를 대소문자 다르게 넣어도 하나의 검증된 값만 반환
+- 로그: `uvicorn.error.autofit.chat_requests` INFO의 `chat_http_received`, `chat_http_completed`. 안전한 ID, UTC 수신·완료 시각, 고정 경로·POST, worker PID, 관측 HTTP 상태, outcome, response_complete, duration_ms만 기록. 새 추적 로그에는 질문·답변·건강정보·쿼리·IP·인증값·예외 원문을 넣지 않음
+- 집계: 모든 워커의 received 이벤트에서 고유 call_id를 세며 completed 이벤트를 더하지 않음. 같은 request_id의 서로 다른 call_id는 여러 수신 건임. 요청 ID는 관측용이며 중복 실행 방지나 멱등 처리를 제공하지 않음
+- 오류 계약: 관측된 200·401·422·Router의 500은 본문과 상태를 그대로 반환하고 ID 헤더를 추가. 응답 시작 전 처리되지 않은 예외는 status_code=null/outcome=exception 후 재전파. 외부 오류 처리기의 최종 500은 ID 헤더가 없을 수 있어 access log와 대조. 응답 시작 뒤 예외는 이미 관측한 상태를 유지
+- 호환성: 기존 인증, 요청·응답 JSON Schema, 분류·추천·LLM 실행, 답변 300자, sources·action·안전 데이터 유지. Router에는 헤더 OpenAPI 설명만 추가
+- Backend 공유 반영: 앱 JSON `client_message_id`와 `(user_id, client_message_id)` 중복 검사 유지. 기존 처리 상태에 별도 ai_request_id UUIDv4를 연결하고 AI 호출·재시도 헤더로 보존하는 방식 권장. 사용자 ID를 AI 헤더나 새 로그에 포함하지 않음. 캐시 답변으로 처리된 재전송의 AI 수신은 0건일 수 있음
+- 운영 책임: 기본 INFO 출력은 stderr이며 stdout/stderr와 모든 워커를 수집. 사용자 정의 로그 레벨, 보관·조회권한·수집 중복 제거·프로세스 재시작을 관리자 측에서 관리. 이 구현은 영속 저장 또는 실제 앱 표시를 보장하지 않음
+- 검증: 요청 추적 42개와 기존 채팅·OpenAPI 회귀 117개를 함께 실행해 `159 passed`. 이후 외부 ServerErrorMiddleware의 500 처리 및 기본 Uvicorn stderr 출력을 추가 검증하여 요청 추적 최종 `44 passed`(고유 테스트 총 161개). 기존 실행형 API 통합·계약 예제·보안 경계·동시 요청 격리 4종도 각각 main()을 직접 실행해 통과
+- 검증 세부: UUID 검증/누락/주입/중복 헤더, 재시도별 call_id, 동시 격리, 본문 미선독·스트림 보존, 예외·취소 재전파, 인증·입력 실패, OpenAPI 헤더, 기본 로그 중복 없음 확인. 새 테스트의 별도 Python 프로세스 PID는 Windows 가상환경 실행기 PID와 구분하여 실제 인터프리터 값과 대조
+- 외부 호출: 실제 OpenAI·유료 API·운영 서버 호출 없음. 테스트는 fake 서비스와 로컬 ASGI 호출 사용
+- 문서: 채팅 계약·예제 v1.7, 통합 명세, OpenAPI snapshot, `AGENTS.md` 동기화
+- 인계 파일: [챗봇 요청 ID와 수신 로그 Backend 계약](chat_request_id_logging_backend_contract_2026-11-30.md)

@@ -133,15 +133,20 @@
         "summary": "Backend Compatible Chat",
         "description": "기존 Auto-Fit Backend와 호환되는 Chat API.\n\nBackend 계약:\nrequest:\n    question\n    user_info\n    chat_history\n\nresponse:\n    answer\n    model\n    usage (OpenAI가 제공한 경우)",
         "operationId": "backend_compatible_chat_chat_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/BackendChatRequest"
               }
             }
-          },
-          "required": true
+          }
         },
         "responses": {
           "200": {
@@ -151,6 +156,22 @@
                 "schema": {
                   "$ref": "#/components/schemas/BackendChatResponse"
                 }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "정규화된 Backend 요청 ID 또는 AI가 생성한 UUIDv4"
+              },
+              "X-AutoFit-Call-ID": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "AI가 각 HTTP 수신 건마다 생성하는 UUIDv4; 재시도마다 다름"
               }
             }
           },
@@ -165,9 +186,15 @@
             }
           }
         },
-        "security": [
+        "parameters": [
           {
-            "HTTPBearer": []
+            "name": "X-Request-ID",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Backend가 논리적 메시지마다 생성하는 하이픈 포함 UUIDv4. 재시도에는 같은 값을 사용합니다. 대문자는 소문자로 정규화하며, 누락·잘못된 형식·중복 헤더는 AI가 새 ID로 대체합니다. 개인정보나 인증값을 넣지 마세요. 중복 실행 방지 기능은 아닙니다."
           }
         ]
       }
@@ -180,15 +207,20 @@
         "summary": "Orchestrate Chat",
         "description": "AI Server 내부 확장형 챗봇 API.\n\ncontext/history 기반 개인화 기능을 사용할 수 있다.",
         "operationId": "orchestrate_chat_chat_orchestrate_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/ChatRequest"
               }
             }
-          },
-          "required": true
+          }
         },
         "responses": {
           "200": {
@@ -198,6 +230,22 @@
                 "schema": {
                   "$ref": "#/components/schemas/ChatResponse"
                 }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "정규화된 Backend 요청 ID 또는 AI가 생성한 UUIDv4"
+              },
+              "X-AutoFit-Call-ID": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "AI가 각 HTTP 수신 건마다 생성하는 UUIDv4; 재시도마다 다름"
               }
             }
           },
@@ -212,9 +260,15 @@
             }
           }
         },
-        "security": [
+        "parameters": [
           {
-            "HTTPBearer": []
+            "name": "X-Request-ID",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Backend가 논리적 메시지마다 생성하는 하이픈 포함 UUIDv4. 재시도에는 같은 값을 사용합니다. 대문자는 소문자로 정규화하며, 누락·잘못된 형식·중복 헤더는 AI가 새 ID로 대체합니다. 개인정보나 인증값을 넣지 마세요. 중복 실행 방지 기능은 아닙니다."
           }
         ]
       }

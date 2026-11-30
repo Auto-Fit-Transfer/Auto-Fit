@@ -67,6 +67,10 @@ Content-Type: application/json
 
 ### 공통 HTTP 처리
 
+챗봇의 `POST /chat`, `POST /chat/orchestrate`에는 선택적 `X-Request-ID` 헤더를 추가한다. Backend가 논리적 메시지마다 UUIDv4를 생성하고 재시도에도 유지하며, 응답의 `X-Request-ID`와 매 수신마다 다른 `X-AutoFit-Call-ID`를 자체 전송 기록에 연결한다. 누락·잘못된 형식·중복 헤더는 AI가 새 ID로 대체하여 기존 클라이언트를 유지한다. JSON 본문과 인증은 바뀌지 않으며 이 헤더는 중복 실행 방지 키가 아니다.
+
+AI는 두 POST 경로의 수신·종료를 본문 없이 INFO 로그로 기록한다. 실제 수신 횟수는 모든 워커의 `chat_http_received`에서 고유 `call_id`를 세고, 앱 표시 수·Backend 전송 시도·LLM 지표와 별도 대조한다. 응답 시작 전 처리되지 않은 예외는 관측 상태 `null`이며 최종 HTTP 500 및 헤더 존재를 별도로 확인해야 한다. [요청 ID와 운영 로그 계약](chat_request_id_logging_backend_contract_2026-11-30.md)을 참고한다.
+
 | HTTP 상태 | 의미 | Backend 처리 |
 |---|---|---|
 | `200` | 정상 응답 또는 endpoint가 정의한 안전한 fallback | 응답 Schema와 상태 필드 검증 후 사용 |

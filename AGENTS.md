@@ -1230,6 +1230,29 @@ LLM은 검증된 메뉴의 설명과 guidance를 보조하며 영양값을 덮�
   사라질 수 있으므로 문장 단위라도 수행 지시 일부를 잘라 반환하지 않는다.
 - 이 길이 제한은 답변 본문에만 적용하며 `data`, `sources`, `pending_action`, 안전 안내
   구조와 action 상태는 축약하지 않는다. 기존 중단·응급 안내의 문구 보존을 검증한다.
+- `POST /chat`, `POST /chat/orchestrate`의 HTTP 수신은 기존 답변 서비스 바깥의
+  ASGI 미들웨어에서 관측한다. 본문·쿼리·인증 헤더·IP·예외 원문을 읽어 기록하지 않는다.
+- Backend는 논리적 메시지마다 개인정보와 무관한 UUIDv4를 `X-Request-ID`로 보내고
+  동일 메시지 재시도에는 같은 값을 유지한다. AI는 하이픈 포함 UUIDv4만 수용하며
+  누락·잘못된 형식·중복 헤더는 원값을 로그에 남기지 않고 새 UUIDv4로 대체한다.
+- 기존 Backend의 `(user_id, client_message_id)` 중복 처리 기준은 유지한다. 추적용
+  별도 UUIDv4를 해당 요청 상태에 연결하며 사용자 ID나 앱 메시지 본문을 AI에
+  추가로 전달하지 않는다. Backend가 캐시 답변을 반환한 재전송의 AI 수신은 0건일 수 있다.
+- AI는 매 HTTP 수신마다 별도 `call_id`를 발급한다. 관측한 응답에는 `X-Request-ID`,
+  `X-AutoFit-Call-ID`를 추가하고 JSON 본문·인증·분류·실행 횟수는 변경하지 않는다.
+  이 ID는 추적용이며 중복 실행 방지 또는 idempotency 보장이 아니다.
+- Uvicorn INFO 로그의 `chat_http_received`, `chat_http_completed`에는 안전한 ID,
+  UTC 수신/완료 시각, 허용된 경로·메서드, worker PID, 관측 상태·결과·시간만 기록한다.
+  실제 수신 건수는 모든 워커의 received 이벤트에서 고유 call_id를 세며 completed나
+  `/health/chat`의 LLM 누적 지표를 HTTP 수신 건수에 더하지 않는다.
+- 기본 로거 출력은 stderr이며 운영 수집기는 stdout/stderr를 모두 수집한다.
+  정확한 두 POST 경로만 관측하므로 끝 슬래시 리디렉션은 전용 집계에 포함하지 않는다.
+- 응답 시작 전 예외는 관측 status_code=null로 두고 재전파한다. 바깥 오류 처리기가
+  만든 최종 500과 ID 헤더는 이 미들웨어가 보장하지 않으며 access log로 대조한다.
+  취소·미완료·응답 시작 뒤 예외는 outcome/response_complete로 구분한다.
+- 로그 수집·보관·접근권한과 워커 전체 확인은 운영 담당자, 앱 표시 수는 Frontend,
+  메시지와 요청 ID 연결 및 전송/재시도 기록은 Backend 책임이다. 수신/완료 로그는
+  durable 저장이나 사용자에게 실제 표시됐다는 증명이 아니다.
 - 식단 / 러닝 / 운동 변경 action은 `/chat/orchestrate`를 사용한다.
 - 확인이 필요한 action은 `awaiting_confirmation → ready_for_backend_apply`
   흐름을 유지한다.
@@ -1337,6 +1360,8 @@ Windows sandbox에서 일부 asyncio socketpair 테스트가 멈출 수 있다.
 - Chat: `docs/chat_api_contract.md`
 - 일반 질문 허용 Backend 제안:
   `docs/chat_general_questions_backend_proposal_2026-11-30.md`
+- 채팅 요청 ID와 운영 수신 로그:
+  `docs/chat_request_id_logging_backend_contract_2026-11-30.md`
 - Running: `docs/running_ai_backend_handoff.md`,
   `docs/running_backend_e2e_contract.md`
 - 자세 분석: `docs/posture_analysis_backend_contract.md`,

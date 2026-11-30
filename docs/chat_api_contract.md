@@ -1,6 +1,6 @@
 # Auto-Fit Chat API Backend Contract
 
-계약 버전: `1.6`
+계약 버전: `1.7`
 
 이 계약은 Auto-Fit Backend가 AI Server 챗봇을 연결할 때 따라야 하는 요청, 응답, 상태 전이와 저장 책임을 정의한다. 신규 개인화 기능은 `POST /chat/orchestrate`를 사용하며, 기존 `POST /chat`은 이전 Backend 호환용 일반 답변 경로로 유지한다.
 
@@ -22,6 +22,16 @@ Content-Type: application/json
 ```
 
 인증 누락 또는 잘못된 API Key는 `401`, 유효하지 않은 요청 스키마는 `422`로 반환한다.
+
+## 요청 ID 및 실제 수신 로그
+
+- `POST /chat`, `POST /chat/orchestrate`에는 선택적 `X-Request-ID` 헤더를 보낼 수 있다. Backend가 논리적 메시지마다 개인정보와 무관한 UUIDv4를 만들고, 해당 메시지의 재시도에는 같은 값을 유지한다. 기존 JSON 요청·응답 모델은 바뀌지 않는다.
+- 하이픈 포함 UUIDv4만 사용한다. 대문자는 소문자로 정규화한다. 누락·잘못된 형식·중복 헤더는 요청 실패 대신 AI 생성 UUIDv4로 대체하며, 잘못된 원값은 로그에 남기지 않는다.
+- AI는 매 수신마다 새 호출 ID를 생성한다. 관측한 응답 헤더의 `X-Request-ID`는 유효한 요청 ID, `X-AutoFit-Call-ID`는 수신 건별 ID다. 같은 ID로 두 번 보내도 실제 처리는 두 번 발생할 수 있으며 중복 실행 방지 기능은 아니다.
+- `uvicorn.error.autofit.chat_requests`의 INFO 메시지는 JSON이다. 수신은 `chat_http_received`, 종료는 `chat_http_completed`로 기록한다. 수신 건수는 모든 워커의 수신 이벤트에서 고유 `call_id`를 센다. 완료 이벤트·앱 표시 수·Backend 전송 시도·LLM 호출 수를 합치지 않는다.
+- 로그에는 ID, UTC 시각, 두 경로 중 해당 경로, POST, worker PID, 관측 HTTP 상태, 결과, 완료 여부와 처리 시간만 담는다. 요청·응답 본문, 쿼리, 개인정보, 인증값은 새 추적 로그에 포함하지 않는다.
+- 인증 오류·검증 오류·Router가 반환한 오류 응답에도 ID 헤더와 관측 상태를 기록한다. 응답 시작 전에 처리되지 않은 예외가 나면 `status_code=null`, `outcome=exception`이다. 외부 오류 처리기가 나중에 만드는 500 응답은 ID 헤더가 없을 수 있어 access log로 대조한다. 취소는 `cancelled`, 정상 전송 종료를 보지 못한 경우는 `incomplete`다.
+- 로그 수집·보관은 서버 관리자 책임이다. `/health/chat`의 워커별 LLM 지표는 이 HTTP 수신 건수를 대신하지 않는다. 상세 필드, Backend 예제와 집계표는 [요청 ID 인계서](chat_request_id_logging_backend_contract_2026-11-30.md)를 따른다.
 
 ## 일반 질문과 답변 길이
 

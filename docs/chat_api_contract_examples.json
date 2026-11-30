@@ -1,5 +1,5 @@
 {
-  "contract_version": "1.6",
+  "contract_version": "1.7",
   "legacy_chat": {
     "request": {
       "question": "운동 방향을 알려줘",

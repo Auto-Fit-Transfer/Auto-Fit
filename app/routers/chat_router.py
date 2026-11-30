@@ -46,6 +46,32 @@ router = APIRouter(
 )
 
 
+_CHAT_TRACE_OPENAPI = {
+    "parameters": [{
+        "name": "X-Request-ID",
+        "in": "header",
+        "required": False,
+        "schema": {"type": "string"},
+        "description": (
+            "Backend가 논리적 메시지마다 생성하는 하이픈 포함 UUIDv4. "
+            "재시도에는 같은 값을 사용합니다. 대문자는 소문자로 정규화하며, "
+            "누락·잘못된 형식·중복 헤더는 AI가 새 ID로 대체합니다. "
+            "개인정보나 인증값을 넣지 마세요. 중복 실행 방지 기능은 아닙니다."
+        ),
+    }],
+}
+_CHAT_TRACE_RESPONSE_HEADERS = {
+    "X-Request-ID": {
+        "schema": {"type": "string", "format": "uuid"},
+        "description": "정규화된 Backend 요청 ID 또는 AI가 생성한 UUIDv4",
+    },
+    "X-AutoFit-Call-ID": {
+        "schema": {"type": "string", "format": "uuid"},
+        "description": "AI가 각 HTTP 수신 건마다 생성하는 UUIDv4; 재시도마다 다름",
+    },
+}
+
+
 # =========================================================
 # Backend Compatibility Chat API
 # =========================================================
@@ -55,6 +81,8 @@ router = APIRouter(
     "/chat",
     response_model=BackendChatResponse,
     response_model_exclude_none=True,
+    openapi_extra=_CHAT_TRACE_OPENAPI,
+    responses={200: {"headers": _CHAT_TRACE_RESPONSE_HEADERS}},
 )
 async def backend_compatible_chat(
     request: BackendChatRequest,
@@ -107,6 +135,8 @@ async def backend_compatible_chat(
 @router.post(
     "/chat/orchestrate",
     response_model=ChatResponse,
+    openapi_extra=_CHAT_TRACE_OPENAPI,
+    responses={200: {"headers": _CHAT_TRACE_RESPONSE_HEADERS}},
 )
 async def orchestrate_chat(
     request: ChatRequest,
