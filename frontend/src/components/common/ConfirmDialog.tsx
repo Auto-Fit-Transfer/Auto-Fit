@@ -51,7 +51,7 @@ function createStyles({ colors }: AppTheme) {
     height: 50,
     justifyContent: 'center',
   } as const;
-  const label = { color: colors.textPrimary, fontFamily: fontFamilies.pretendardBold, fontSize: 15, lineHeight: 21 } as const;
+  const label = { color: colors.textPrimary, fontFamily: fontFamilies.pretendardBold, fontSize: 16, lineHeight: 22 } as const;
   return {
     overlay: {
       alignItems: 'center',
@@ -69,8 +69,8 @@ function createStyles({ colors }: AppTheme) {
       paddingTop: 24,
       width: '100%',
     },
-    title: { color: colors.textPrimary, fontFamily: fontFamilies.pretendardExtraBold, fontSize: 20, lineHeight: 28, textAlign: 'center' },
-    description: { ...label, color: colors.textSecondary, fontFamily: fontFamilies.pretendardRegular, fontSize: 14.5, lineHeight: 22, marginTop: 8, textAlign: 'center' },
+    title: { color: colors.textPrimary, fontFamily: fontFamilies.pretendardExtraBold, fontSize: 24, lineHeight: 34, textAlign: 'center' },
+    description: { ...label, color: colors.textSecondary, fontFamily: fontFamilies.pretendardRegular, fontSize: 14, lineHeight: 21, marginTop: 8, textAlign: 'center' },
     actions: { flexDirection: 'row', gap: 8, marginTop: 18 },
     secondary: { ...button, backgroundColor: colors.surfaceMuted },
     busy: { opacity: 0.4 },

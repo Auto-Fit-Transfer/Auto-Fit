@@ -539,7 +539,7 @@ function createStyles({ colors }: AppTheme) {
     ink: { color: colors.textPrimary },
     mute: { color: colors.textSecondary },
     onText: { color: colors.onPrimary },
-    title: { color: colors.textPrimary, fontFamily: fontFamilies.pretendardExtraBold, fontSize: 22, lineHeight: 26 },
+    title: { color: colors.textPrimary, fontFamily: fontFamilies.pretendardExtraBold, fontSize: 24, lineHeight: 28 },
     huge: { color: colors.textPrimary, fontFamily: fontFamilies.pretendardExtraBold, fontSize: 36, lineHeight: 42 },
     eyebrow: { ...a.p12, color: colors.primaryText },
     dim: { opacity: 0.7 },

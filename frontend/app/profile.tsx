@@ -272,7 +272,7 @@ function createStyles({ colors }: AppTheme) {
     field: { gap: 8 },
     label: { ...a.q, marginBottom: 0 },
     optional: { color: colors.textSecondary },
-    input: { backgroundColor: colors.surface, borderRadius: 12, color: colors.textPrimary, fontFamily: fontFamilies.pretendardRegular, fontSize: 15, justifyContent: 'center', minHeight: 48, paddingHorizontal: 12 },
+    input: { backgroundColor: colors.surface, borderRadius: 12, color: colors.textPrimary, fontFamily: fontFamilies.pretendardRegular, fontSize: 16, justifyContent: 'center', minHeight: 48, paddingHorizontal: 12 },
     dateInput: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' },
     inputText: { ...a.p15, color: colors.textPrimary },
     helper: a.note,

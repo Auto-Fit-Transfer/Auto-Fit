@@ -116,7 +116,7 @@ function createStyles({ colors }: AppTheme) {
     goOff: a.goOff,
     goPressed: a.goPressed,
     goText: a.goText,
-    ghostText: { ...a.goText, color: colors.textPrimary, fontSize: 18 },
+    ghostText: { ...a.goText, color: colors.textPrimary, fontSize: 24 },
     offText: { color: colors.textDisabled },
   } as const;
 }

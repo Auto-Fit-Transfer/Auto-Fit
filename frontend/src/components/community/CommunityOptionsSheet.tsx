@@ -52,7 +52,7 @@ function createStyles({ colors }: AppTheme) {
     list: { paddingBottom: 8 },
     row: { borderBottomColor: colors.surfaceMuted, borderBottomWidth: 2, justifyContent: 'center', minHeight: 52, paddingHorizontal: 4 },
     pressed: { backgroundColor: colors.surfaceMuted },
-    label: { color: colors.textPrimary, fontFamily: fontFamilies.pretendardRegular, fontSize: 15, lineHeight: 21 },
+    label: { color: colors.textPrimary, fontFamily: fontFamilies.pretendardRegular, fontSize: 16, lineHeight: 22 },
     destructive: { color: colors.danger },
   } as const;
 }

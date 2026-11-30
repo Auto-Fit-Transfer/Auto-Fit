@@ -122,7 +122,7 @@ function createSStyles({ colors }: AppTheme) {
     postCopy: { flex: 1, gap: 4 },
     thumbnail: { backgroundColor: colors.surfaceMuted, borderRadius: 14, height: 64, width: 64 },
     category: a.note,
-    rowTitle: { color: colors.textPrimary, fontSize: 14.5, lineHeight: 23 },
+    rowTitle: { color: colors.textPrimary, fontSize: 14, lineHeight: 22 },
     meta: a.note,
     personRow: { ...a.card, alignItems: 'center', borderRadius: 24, flexDirection: 'row', gap: 12, paddingHorizontal: 20, paddingVertical: 14 },
     personCopy: { flex: 1, gap: 2 },

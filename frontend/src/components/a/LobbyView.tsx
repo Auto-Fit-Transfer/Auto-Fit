@@ -310,7 +310,7 @@ export function LobbyView({ name, who, tier, quests, bell, steps, onMe, onAsk, o
 
 function createStyles({ colors }: AppTheme) {
   const p12 = { fontFamily: fontFamilies.pretendardMedium, fontSize: 12, lineHeight: 17 } as const;
-  const p15 = { fontFamily: fontFamilies.pretendardRegular, fontSize: 15, lineHeight: 21 } as const;
+  const p15 = { fontFamily: fontFamilies.pretendardRegular, fontSize: 16, lineHeight: 22 } as const;
   const ledge = '0 0 0 transparent'; // renewal B: no ledges
   return {
     // The asphalt carries on under the cards.

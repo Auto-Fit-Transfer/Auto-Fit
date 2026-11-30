@@ -185,9 +185,9 @@ function createStyles({ colors }: AppTheme) {
     chipOn: { backgroundColor: colors.primary },
     chipText: { color: colors.textPrimary, fontFamily: fontFamilies.pretendardBold, fontSize: 14, lineHeight: 20 },
     chipOnText: { color: colors.onPrimary },
-    field: { backgroundColor: colors.surfaceMuted, borderRadius: 16, color: colors.textPrimary, fontSize: 15, minHeight: 50, paddingHorizontal: 16 },
-    small: { color: colors.textSecondary, fontSize: 12.5, lineHeight: 18 },
-    error: { color: colors.textPrimary, fontFamily: fontFamilies.pretendardBold, fontSize: 13.5, lineHeight: 20 },
+    field: { backgroundColor: colors.surfaceMuted, borderRadius: 16, color: colors.textPrimary, fontSize: 16, minHeight: 50, paddingHorizontal: 16 },
+    small: { color: colors.textSecondary, fontSize: 12, lineHeight: 17 },
+    error: { color: colors.textPrimary, fontFamily: fontFamilies.pretendardBold, fontSize: 14, lineHeight: 21 },
     go: { alignItems: 'center', backgroundColor: colors.primary, borderRadius: 999, justifyContent: 'center', minHeight: 52 },
     goText: { color: colors.onPrimary, fontFamily: fontFamilies.pretendardExtraBold, fontSize: 16, lineHeight: 22 },
   } as const;

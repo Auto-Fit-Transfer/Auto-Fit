@@ -112,7 +112,7 @@ function createStyles({ colors }: AppTheme) {
       paddingHorizontal: 20,
     },
     pressed: { opacity: 0.8 },
-    title: { color: colors.textPrimary, fontFamily: fontFamilies.pretendardBold, fontSize: 15, lineHeight: 21 },
+    title: { color: colors.textPrimary, fontFamily: fontFamilies.pretendardBold, fontSize: 16, lineHeight: 22 },
     detail: a.note,
     reads: { marginHorizontal: 4, marginTop: 12 },
     safe: { ...a.note, marginHorizontal: 4, marginTop: 6 },

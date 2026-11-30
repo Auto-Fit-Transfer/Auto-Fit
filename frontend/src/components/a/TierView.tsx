@@ -124,13 +124,13 @@ function createStyles({ colors }: AppTheme) {
     // the B screens' measures: 24 at the sides, 20 between the blocks here (a short screen, room to breathe)
     content: { gap: 20, paddingHorizontal: 24, paddingTop: 8 },
     hero: { gap: 8, paddingTop: 4 },
-    say: { color: colors.textBody, fontSize: 15, lineHeight: 22 },
-    small: { color: colors.textSecondary, fontSize: 12.5, lineHeight: 18 },
+    say: { color: colors.textBody, fontSize: 16, lineHeight: 23 },
+    small: { color: colors.textSecondary, fontSize: 12, lineHeight: 17 },
     spread: { alignItems: 'baseline', flexDirection: 'row', justifyContent: 'space-between' },
     pressed: { opacity: 0.7 },
 
     card: { backgroundColor: colors.surface, borderRadius: 28, gap: 16, paddingBottom: 24, paddingHorizontal: 22, paddingTop: 22 },
-    points: { color: colors.textPrimary, fontFamily: fontFamilies.pretendardExtraBold, fontSize: 22, lineHeight: 28 },
+    points: { color: colors.textPrimary, fontFamily: fontFamilies.pretendardExtraBold, fontSize: 24, lineHeight: 31 },
     steps: { flexDirection: 'row', justifyContent: 'space-between' },
     step: { alignItems: 'center', gap: 6, minWidth: 56 },
     dot: { alignItems: 'center', borderRadius: 20, height: 40, justifyContent: 'center', width: 40 },
@@ -146,15 +146,15 @@ function createStyles({ colors }: AppTheme) {
     barFill: { backgroundColor: colors.primary, borderRadius: 99, bottom: 0, left: 0, position: 'absolute', top: 0 },
 
     ai: { backgroundColor: colors.aiCard, borderRadius: 28, gap: 14, padding: 20 },
-    aiTitle: { color: colors.onAi, fontFamily: fontFamilies.pretendardExtraBold, fontSize: 18, lineHeight: 25 },
+    aiTitle: { color: colors.onAi, fontFamily: fontFamilies.pretendardExtraBold, fontSize: 24, lineHeight: 33 },
     lines: { borderTopColor: colors.aiLine, borderTopWidth: 1, paddingTop: 4 },
     way: { alignItems: 'center', flexDirection: 'row', gap: 12, minHeight: 68 },
     wayLine: { borderTopColor: colors.aiLine, borderTopWidth: 1 },
     wayCopy: { flex: 1, gap: 2, minWidth: 0 },
-    wayTitle: { color: colors.onAi, fontFamily: fontFamilies.pretendardBold, fontSize: 14.5, lineHeight: 20 },
-    wayDetail: { color: colors.onAiMuted, fontSize: 12.5, lineHeight: 18 },
-    plus: { backgroundColor: colors.lilac, borderRadius: 999, color: colors.lilacInk, fontFamily: fontFamilies.pretendardExtraBold, fontSize: 13, lineHeight: 18, overflow: 'hidden', paddingHorizontal: 10, paddingVertical: 3 },
+    wayTitle: { color: colors.onAi, fontFamily: fontFamilies.pretendardBold, fontSize: 14, lineHeight: 19 },
+    wayDetail: { color: colors.onAiMuted, fontSize: 12, lineHeight: 17 },
+    plus: { backgroundColor: colors.lilac, borderRadius: 999, color: colors.lilacInk, fontFamily: fontFamilies.pretendardExtraBold, fontSize: 14, lineHeight: 19, overflow: 'hidden', paddingHorizontal: 10, paddingVertical: 3 },
     go: { alignItems: 'center', backgroundColor: colors.aiRaised, borderRadius: 999, justifyContent: 'center', minHeight: 34, paddingHorizontal: 14 },
-    goText: { color: colors.onAi, fontFamily: fontFamilies.pretendardBold, fontSize: 12.5, lineHeight: 18 },
+    goText: { color: colors.onAi, fontFamily: fontFamilies.pretendardBold, fontSize: 12, lineHeight: 17 },
   } as const;
 }

@@ -183,7 +183,7 @@ function createSStyles({ colors }: AppTheme) {
     summary: { ...a.p15, color: colors.textPrimary },
     outlineText: a.miniText,
     daySection: { gap: 10, marginTop: 10 },
-    dayTitle: { color: colors.textPrimary, fontFamily: fontFamilies.pretendardExtraBold, fontSize: 22, lineHeight: 26 },
+    dayTitle: { color: colors.textPrimary, fontFamily: fontFamilies.pretendardExtraBold, fontSize: 24, lineHeight: 28 },
     date: { ...a.p12, color: colors.textSecondary },
     mealCard: { ...a.card, gap: 7, paddingHorizontal: 14, paddingVertical: 12 },
     mealHead: { flexDirection: 'row', justifyContent: 'space-between' },

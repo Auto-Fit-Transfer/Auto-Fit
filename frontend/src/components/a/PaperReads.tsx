@@ -34,7 +34,7 @@ function createStyles({ colors }: AppTheme) {
   return {
     q: { ...a.q, fontFamily: fontFamilies.pretendardMedium },
     list: { gap: 12 },
-    title: { color: colors.textPrimary, fontFamily: fontFamilies.pretendardBold, fontSize: 14.5, lineHeight: 20 },
-    detail: { color: colors.textSecondary, fontSize: 12.5, lineHeight: 18, marginTop: 2 },
+    title: { color: colors.textPrimary, fontFamily: fontFamilies.pretendardBold, fontSize: 14, lineHeight: 19 },
+    detail: { color: colors.textSecondary, fontSize: 12, lineHeight: 17, marginTop: 2 },
   } as const;
 }

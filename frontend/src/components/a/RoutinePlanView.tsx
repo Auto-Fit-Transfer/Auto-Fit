@@ -184,18 +184,18 @@ function createStyles({ colors }: AppTheme) {
     pressed: { opacity: 0.75 },
 
     hero: { gap: 6 },
-    source: { color: colors.textSecondary, fontFamily: fontFamilies.pretendardMedium, fontSize: 12.5, lineHeight: 18 },
-    say: { color: colors.textBody, fontSize: 15, lineHeight: 22 },
-    meta: { color: colors.textSecondary, fontSize: 13, lineHeight: 19 },
-    small: { color: colors.textSecondary, fontSize: 13, lineHeight: 18 },
+    source: { color: colors.textSecondary, fontFamily: fontFamilies.pretendardMedium, fontSize: 12, lineHeight: 17 },
+    say: { color: colors.textBody, fontSize: 16, lineHeight: 23 },
+    meta: { color: colors.textSecondary, fontSize: 14, lineHeight: 20 },
+    small: { color: colors.textSecondary, fontSize: 14, lineHeight: 19 },
 
     // what it was made from and why: the black card, the reasons as ticks
     ai: { backgroundColor: colors.aiCard, borderRadius: 28, gap: 14, padding: 20 },
-    hello: { color: colors.aiHello, fontFamily: fontFamilies.pretendardBold, fontSize: 13, lineHeight: 18 },
+    hello: { color: colors.aiHello, fontFamily: fontFamilies.pretendardBold, fontSize: 14, lineHeight: 19 },
     made: { alignItems: 'center', flexDirection: 'row', gap: 10 },
-    madeText: { color: colors.onAi, flex: 1, fontFamily: fontFamilies.pretendardBold, fontSize: 14.5, lineHeight: 20 },
+    madeText: { color: colors.onAi, flex: 1, fontFamily: fontFamilies.pretendardBold, fontSize: 14, lineHeight: 19 },
     pill: { alignItems: 'center', backgroundColor: colors.aiRaised, borderRadius: 999, justifyContent: 'center', minHeight: 34, paddingHorizontal: 14 },
-    pillText: { color: colors.onAi, fontFamily: fontFamilies.pretendardBold, fontSize: 12.5, lineHeight: 18 },
+    pillText: { color: colors.onAi, fontFamily: fontFamilies.pretendardBold, fontSize: 12, lineHeight: 17 },
     reasons: { borderTopColor: colors.aiLine, borderTopWidth: 1, gap: 12, paddingTop: 14 },
     reason: { alignItems: 'flex-start', flexDirection: 'row', gap: 10 },
     tick: { alignItems: 'center', backgroundColor: colors.lilac, borderRadius: 11, height: 22, justifyContent: 'center', marginTop: -1, width: 22 },
@@ -204,22 +204,22 @@ function createStyles({ colors }: AppTheme) {
     // the days and the moves: white cards
     card: { backgroundColor: colors.surface, borderRadius: 28, paddingBottom: 6, paddingHorizontal: 22, paddingTop: 16 },
     cardHead: { gap: 2, paddingBottom: 12 },
-    cardTitle: { color: colors.textPrimary, fontFamily: fontFamilies.pretendardBold, fontSize: 15, lineHeight: 21 },
+    cardTitle: { color: colors.textPrimary, fontFamily: fontFamilies.pretendardBold, fontSize: 16, lineHeight: 22 },
     listTitle: { paddingBottom: 12 },
-    rowTitle: { color: colors.textPrimary, fontFamily: fontFamilies.pretendardBold, fontSize: 15, lineHeight: 21 },
+    rowTitle: { color: colors.textPrimary, fontFamily: fontFamilies.pretendardBold, fontSize: 16, lineHeight: 22 },
     day: { alignItems: 'center', borderTopColor: colors.border, borderTopWidth: 1, flexDirection: 'row', gap: 10, minHeight: 64, paddingVertical: 10 },
     // the day I am looking at: lilac, like every chosen thing in B
     dayOn: { backgroundColor: colors.lilac, borderRadius: 16, borderTopColor: 'transparent', marginHorizontal: -10, paddingHorizontal: 10 },
-    dayStatus: { color: colors.textSecondary, fontFamily: fontFamilies.pretendardBold, fontSize: 13, lineHeight: 18 },
+    dayStatus: { color: colors.textSecondary, fontFamily: fontFamilies.pretendardBold, fontSize: 14, lineHeight: 19 },
     dayStatusOn: { color: colors.lilacInk },
     moveWrap: { borderTopColor: colors.border, borderTopWidth: 1 },
     move: { alignItems: 'center', flexDirection: 'row', gap: 10, minHeight: 64, paddingVertical: 10 },
     mini: { alignItems: 'center', backgroundColor: colors.surfaceMuted, borderRadius: 999, justifyContent: 'center', minHeight: 34, paddingHorizontal: 14 },
-    miniText: { color: colors.textPrimary, fontFamily: fontFamilies.pretendardBold, fontSize: 12.5, lineHeight: 18 },
+    miniText: { color: colors.textPrimary, fontFamily: fontFamilies.pretendardBold, fontSize: 12, lineHeight: 17 },
     more: { gap: 8, paddingBottom: 14 },
     // the clips are 16:9 on white; shown whole
     demo: { aspectRatio: 16 / 9, backgroundColor: colors.surface, borderRadius: 14, width: '100%' },
-    how: { color: colors.textBody, fontSize: 13.5, lineHeight: 20 },
+    how: { color: colors.textBody, fontSize: 14, lineHeight: 21 },
 
     // little to say: one bundle, a little above the middle
     empty: { alignItems: 'stretch', flex: 1, gap: 14, justifyContent: 'center', paddingBottom: 120, paddingHorizontal: 24 },

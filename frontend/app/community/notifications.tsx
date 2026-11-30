@@ -251,7 +251,7 @@ function createStyles({ colors }: AppTheme) {
     dotRead: { backgroundColor: 'transparent', borderColor: 'transparent' },
     pressed: { opacity: 0.8 },
     body: { flex: 1, gap: 2, minWidth: 0 },
-    text: { color: colors.textPrimary, fontSize: 14.5, lineHeight: 22 },
+    text: { color: colors.textPrimary, fontSize: 14, lineHeight: 21 },
     actor: { fontFamily: fontFamilies.pretendardBold },
     preview: { ...a.note, fontFamily: fontFamilies.pretendardRegular },
     time: { ...a.note, fontFamily: fontFamilies.pretendardRegular },

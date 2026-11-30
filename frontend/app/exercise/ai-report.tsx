@@ -120,7 +120,7 @@ function createSStyles({ colors }: AppTheme) {
     metricLine: { borderLeftColor: colors.surfaceMuted, borderLeftWidth: 2 },
     metricTop: { borderTopColor: colors.surfaceMuted, borderTopWidth: 2 },
     metricLabel: a.note,
-    metricValue: { color: colors.textPrimary, fontFamily: fontFamilies.pretendardExtraBold, fontSize: 22, lineHeight: 26 },
+    metricValue: { color: colors.textPrimary, fontFamily: fontFamilies.pretendardExtraBold, fontSize: 24, lineHeight: 28 },
     cardTitle: { ...a.p15, color: colors.textPrimary },
     body: { ...a.p15, color: colors.textPrimary },
     mini: a.mini,

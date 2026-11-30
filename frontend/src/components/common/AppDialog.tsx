@@ -84,7 +84,7 @@ export function AppDialog({
 
 function createStyles({ colors }: AppTheme) {
   // Renewal B: a white card without an outline, the question bold, pill buttons.
-  const words = { fontFamily: fontFamilies.pretendardRegular, fontSize: 15, lineHeight: 21 } as const;
+  const words = { fontFamily: fontFamilies.pretendardRegular, fontSize: 16, lineHeight: 22 } as const;
   return {
     overlay: {
       alignItems: 'center',
@@ -103,8 +103,8 @@ function createStyles({ colors }: AppTheme) {
       width: '100%',
     },
     content: { gap: 8 },
-    title: { color: colors.textPrimary, fontFamily: fontFamilies.pretendardExtraBold, fontSize: 20, lineHeight: 28 },
-    description: { ...words, color: colors.textSecondary, fontSize: 14.5, lineHeight: 22 },
+    title: { color: colors.textPrimary, fontFamily: fontFamilies.pretendardExtraBold, fontSize: 24, lineHeight: 34 },
+    description: { ...words, color: colors.textSecondary, fontSize: 14, lineHeight: 21 },
     actions: { flexDirection: 'row', gap: 8, paddingBottom: 4, paddingTop: 16 },
     action: { flex: 1 },
     // What cannot be undone: the same button, its words in the warning colour.

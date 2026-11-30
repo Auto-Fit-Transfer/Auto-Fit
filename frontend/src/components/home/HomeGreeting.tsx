@@ -30,9 +30,9 @@ function createStyles({ colors }: AppTheme) {
     greeting: {
       color: colors.onPrimary,
       fontFamily: fontFamilies.pretendardBold,
-      fontSize: 32,
+      fontSize: 30,
       includeFontPadding: false,
-      lineHeight: 40,
+      lineHeight: 38,
     },
     userName: {
       color: colors.primary,

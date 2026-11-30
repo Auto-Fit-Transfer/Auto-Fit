@@ -93,7 +93,7 @@ function createSStyles({ colors }: AppTheme) {
     radioSelected: { backgroundColor: colors.primary },
     bottom: { backgroundColor: colors.background, paddingHorizontal: 16, paddingTop: 8 },
     primaryButton: { ...a.go, height: 52 },
-    primaryText: { ...a.goText, fontSize: 20, lineHeight: 24 },
+    primaryText: { ...a.goText, fontSize: 24, lineHeight: 29 },
     disabled: a.goOff,
     disabledText: { color: colors.textDisabled },
     pressed: a.goPressed,

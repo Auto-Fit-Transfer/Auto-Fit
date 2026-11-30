@@ -207,7 +207,7 @@ function createStyles({ colors }: AppTheme) {
     costNote: a.note,
     link: { ...a.link, marginTop: 2 },
     label: { ...a.q, marginBottom: 0, marginTop: 10 },
-    input: { backgroundColor: colors.surface, borderRadius: 12, color: colors.textPrimary, fontFamily: fontFamilies.pretendardRegular, fontSize: 15, minHeight: 48, paddingHorizontal: 12, paddingVertical: 12 },
+    input: { backgroundColor: colors.surface, borderRadius: 12, color: colors.textPrimary, fontFamily: fontFamilies.pretendardRegular, fontSize: 16, minHeight: 48, paddingHorizontal: 12, paddingVertical: 12 },
     multiline: { marginBottom: 16, minHeight: 110 },
     chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
     chip: { ...a.chip, height: 36, paddingHorizontal: 12 },

@@ -176,7 +176,7 @@ const styles = StyleSheet.create({
   fontCard: { ...a.card, gap: 12, padding: 16 },
   fontSliderRow: { alignItems: 'center', flexDirection: 'row', gap: 12, minHeight: 34 },
   fontSample: { color: colors.textPrimary, fontFamily: fontFamilies.pretendardMedium, fontSize: 12 },
-  fontSampleLarge: { color: colors.textPrimary, fontFamily: fontFamilies.pretendardExtraBold, fontSize: 22 },
+  fontSampleLarge: { color: colors.textPrimary, fontFamily: fontFamilies.pretendardExtraBold, fontSize: 24 },
   fontTrack: { backgroundColor: colors.surfaceMuted, flex: 1, height: 4, justifyContent: 'center', marginHorizontal: 10 },
   fontProgress: { backgroundColor: colors.primary, height: 4 },
   fontStop: { alignItems: 'center', borderRadius: 12, height: 24, justifyContent: 'center', marginLeft: -12, position: 'absolute', width: 24 },

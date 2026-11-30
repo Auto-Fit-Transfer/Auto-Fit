@@ -395,11 +395,11 @@ function createStyles({ colors }: AppTheme) {
     postWrap: { marginHorizontal: 20, marginTop: 14 },
     center: { flex: 1, justifyContent: 'center' },
     message: { alignItems: 'center', gap: 6, padding: 32 },
-    emptyTitle: { color: colors.textPrimary, fontFamily: fontFamilies.pretendardBold, fontSize: 15, lineHeight: 22, textAlign: 'center' },
-    messageText: { color: colors.textSecondary, fontSize: 13.5, lineHeight: 21, textAlign: 'center' },
+    emptyTitle: { color: colors.textPrimary, fontFamily: fontFamilies.pretendardBold, fontSize: 16, lineHeight: 23, textAlign: 'center' },
+    messageText: { color: colors.textSecondary, fontSize: 14, lineHeight: 22, textAlign: 'center' },
     footer: { paddingVertical: 16 },
     compose: { ...a.go, boxShadow: '0 6px 18px rgba(1,1,1,0.22)', gap: 6, height: 50, paddingLeft: 16, paddingRight: 20, position: 'absolute', right: 20 },
-    composeText: { ...a.goText, fontSize: 14.5 },
+    composeText: { ...a.goText, fontSize: 14 },
     composePressed: a.goPressed,
   } as const;
 }

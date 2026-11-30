@@ -192,10 +192,10 @@ function createStyles({ colors }: AppTheme) {
     title: {
       color: colors.textBody,
       fontFamily: fontFamilies.pretendardMedium,
-      fontSize: 18,
+      fontSize: 24,
       includeFontPadding: false,
       left: 0,
-      lineHeight: 22,
+      lineHeight: 29,
       position: 'absolute',
       right: 0,
       textAlign: 'center',
@@ -214,9 +214,9 @@ function createStyles({ colors }: AppTheme) {
     totalScore: {
       color: '#A9A4DC',
       fontFamily: fontFamilies.pretendardRegular,
-      fontSize: 25,
+      fontSize: 24,
       includeFontPadding: false,
-      lineHeight: 31,
+      lineHeight: 30,
       marginBottom: 5,
     },
     statusBadge: {
@@ -233,9 +233,9 @@ function createStyles({ colors }: AppTheme) {
     statusText: {
       color: colors.primary,
       fontFamily: fontFamilies.pretendardBold,
-      fontSize: 18,
+      fontSize: 24,
       includeFontPadding: false,
-      lineHeight: 26,
+      lineHeight: 35,
     },
     starTop: {
       left: 7,

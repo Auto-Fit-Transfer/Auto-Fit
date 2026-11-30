@@ -177,7 +177,7 @@ function createStyles({ colors }: AppTheme) {
     // One block in the middle of the height, a little above it: the question, the two ways, and the way out.
     content: { flexGrow: 1, justifyContent: 'center', paddingHorizontal: 20, paddingTop: 8 },
     heading: { color: colors.textPrimary, fontFamily: fontFamilies.pretendardExtraBold, fontSize: 30, letterSpacing: -0.6, lineHeight: 38 },
-    description: { color: colors.textSecondary, fontSize: 14.5, lineHeight: 22, marginTop: 8 },
+    description: { color: colors.textSecondary, fontSize: 14, lineHeight: 21, marginTop: 8 },
     options: { gap: 8, marginTop: 18 },
     option: {
       backgroundColor: colors.surface,
@@ -187,7 +187,7 @@ function createStyles({ colors }: AppTheme) {
       minHeight: 66,
       paddingHorizontal: 20,
     },
-    optionTitle: { color: colors.textPrimary, fontFamily: fontFamilies.pretendardBold, fontSize: 15, lineHeight: 21 },
+    optionTitle: { color: colors.textPrimary, fontFamily: fontFamilies.pretendardBold, fontSize: 16, lineHeight: 22 },
     optionDetail: a.note,
     selected: { gap: 8, marginTop: 18 },
     q: { ...a.q, marginBottom: 0 },

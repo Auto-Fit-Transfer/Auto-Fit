@@ -235,7 +235,7 @@ export default function HealthRecordsScreen() {
 function createStyles({ colors }: AppTheme) {
   // Renewal A: one dark outline on every piece, a ledge under what can be pressed, pixel letters.
   const p12 = { fontFamily: fontFamilies.pretendardMedium, fontSize: 12, lineHeight: 17 } as const;
-  const p15 = { fontFamily: fontFamilies.pretendardRegular, fontSize: 15, lineHeight: 21 } as const;
+  const p15 = { fontFamily: fontFamilies.pretendardRegular, fontSize: 16, lineHeight: 22 } as const;
   const outline = { backgroundColor: colors.surface, borderWidth: 1 } as const;
   const soft = '0 0 0 transparent'; // renewal B: no ledges
   return {

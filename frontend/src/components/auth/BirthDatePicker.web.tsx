@@ -117,7 +117,7 @@ function createStyles({ colors }: AppTheme) {
     padding: 0,
     textAlign: 'center',
   } as const;
-  const word = { fontFamily: fontFamilies.pretendardRegular, fontSize: 15, lineHeight: 21 } as const;
+  const word = { fontFamily: fontFamilies.pretendardRegular, fontSize: 16, lineHeight: 22 } as const;
   return {
     overlay: {
       alignItems: 'center',

@@ -76,7 +76,7 @@ function createStyles({ colors }: AppTheme) {
   return {
     root: { backgroundColor: colors.background, flex: 1, justifyContent: 'center', paddingHorizontal: 24 },
     group: { alignItems: 'center', gap: 14, paddingBottom: '18%' },
-    title: { color: colors.textPrimary, fontFamily: fontFamilies.pretendardExtraBold, fontSize: 20, lineHeight: 28, textAlign: 'center' },
+    title: { color: colors.textPrimary, fontFamily: fontFamilies.pretendardExtraBold, fontSize: 24, lineHeight: 34, textAlign: 'center' },
     body: { color: colors.textSecondary, fontSize: 14, lineHeight: 21, textAlign: 'center' },
     go: { alignItems: 'center', alignSelf: 'stretch', backgroundColor: colors.primary, borderRadius: 999, justifyContent: 'center', minHeight: 54 },
     goText: { color: colors.onPrimary, fontFamily: fontFamilies.pretendardExtraBold, fontSize: 16, lineHeight: 22 },

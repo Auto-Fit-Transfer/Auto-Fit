@@ -412,7 +412,7 @@ export function TotalAnalysisBottomSheet({ sheet, onClose, onOpenReference }: Pr
 function createStyles({ colors }: AppTheme) {
   // Renewal A: one dark outline on every piece, pixel letters, violet for what is mine.
   const p12 = { fontFamily: fontFamilies.pretendardMedium, fontSize: 12, lineHeight: 17 } as const;
-  const p15 = { fontFamily: fontFamilies.pretendardRegular, fontSize: 15, lineHeight: 21 } as const;
+  const p15 = { fontFamily: fontFamilies.pretendardRegular, fontSize: 16, lineHeight: 22 } as const;
   // B: boxes are a grey ground on the white sheet, never an outline
   const outline = { backgroundColor: colors.surfaceMuted } as const;
   return {
@@ -431,7 +431,7 @@ function createStyles({ colors }: AppTheme) {
     metricIcon: { alignItems: 'center', borderRadius: 12, height: 40, justifyContent: 'center', width: 40 },
     metricCopy: { flex: 1 },
     metricName: { ...p15, color: colors.textPrimary },
-    metricValue: { color: colors.textPrimary, fontFamily: fontFamilies.pretendardExtraBold, fontSize: 22, lineHeight: 26 },
+    metricValue: { color: colors.textPrimary, fontFamily: fontFamilies.pretendardExtraBold, fontSize: 24, lineHeight: 28 },
     metricDescription: { ...p12, alignSelf: 'stretch', color: colors.textBody },
     statusBadge: { borderRadius: 99, paddingHorizontal: 8, paddingVertical: 1 },
     statusText: p12,

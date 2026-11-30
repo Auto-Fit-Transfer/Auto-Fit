@@ -59,7 +59,7 @@ function createStyles({ colors }: AppTheme) {
     badgeText: { ...a.p12, color: colors.textPrimary, fontFamily: fontFamilies.pretendardExtraBold, textAlign: 'center' },
     body: { flex: 1, gap: 2, minWidth: 0 },
     titleRow: { alignItems: 'center', flexDirection: 'row', gap: 6 },
-    name: { color: colors.textPrimary, flexShrink: 1, fontFamily: fontFamilies.pretendardBold, fontSize: 14.5, lineHeight: 20 },
+    name: { color: colors.textPrimary, flexShrink: 1, fontFamily: fontFamilies.pretendardBold, fontSize: 14, lineHeight: 19 },
     joined: { ...a.p12, backgroundColor: colors.surfaceMuted, borderRadius: 99, color: colors.textPrimary, overflow: 'hidden', paddingHorizontal: 8 },
     meta: { ...a.note, fontFamily: fontFamilies.pretendardRegular },
   } as const;

@@ -73,6 +73,6 @@ function createStyles({ colors }: AppTheme) {
     nickname: { color: colors.textPrimary, flexShrink: 1, fontFamily: fontFamilies.pretendardBold, fontSize: 14, lineHeight: 20 },
     time: { ...a.note, fontFamily: fontFamilies.pretendardRegular },
     more: { marginLeft: 'auto' },
-    content: { color: colors.textPrimary, fontSize: 14.5, lineHeight: 22, marginTop: 3 },
+    content: { color: colors.textPrimary, fontSize: 14, lineHeight: 21, marginTop: 3 },
   } as const;
 }

@@ -366,7 +366,7 @@ function createStyles({ colors }: AppTheme) {
     visibilityValue: a.note,
     activityOption: { backgroundColor: colors.surface, borderRadius: 18, gap: 4, paddingHorizontal: 16, paddingVertical: 14 },
     activitySelected: { backgroundColor: colors.surfaceMuted },
-    activityName: { color: colors.textPrimary, fontFamily: fontFamilies.pretendardBold, fontSize: 14.5, lineHeight: 20 },
+    activityName: { color: colors.textPrimary, fontFamily: fontFamilies.pretendardBold, fontSize: 14, lineHeight: 19 },
     activityDisclosure: a.note,
     tagInput: { ...a.field, ...a.input },
     fieldLabel: { ...a.note, fontFamily: fontFamilies.pretendardBold, marginTop: 10 },

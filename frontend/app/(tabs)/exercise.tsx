@@ -189,6 +189,6 @@ function createStyles({ colors }: AppTheme) {
     kindLine: { borderTopColor: colors.border, borderTopWidth: 1 },
     kindCopy: { flex: 1, gap: 2 },
     kindTitle: { color: colors.textPrimary, fontFamily: fontFamilies.pretendardBold, fontSize: 16, lineHeight: 23 },
-    kindDetail: { color: colors.textSecondary, fontSize: 13, lineHeight: 19 },
+    kindDetail: { color: colors.textSecondary, fontSize: 14, lineHeight: 20 },
   } as const;
 }

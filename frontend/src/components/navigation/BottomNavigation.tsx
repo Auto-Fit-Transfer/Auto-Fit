@@ -166,8 +166,8 @@ function createStyles({ colors, text }: AppTheme) {
       justifyContent: 'center',
       paddingHorizontal: 18,
     },
-    label: { ...text.tabActive, color: colors.onPrimary, fontSize: 13, includeFontPadding: false, lineHeight: 18 },
-    labelEasy: { fontSize: 13, lineHeight: 18 },
+    label: { ...text.tabActive, color: colors.onPrimary, fontSize: 14, includeFontPadding: false, lineHeight: 19 },
+    labelEasy: { fontSize: 14, lineHeight: 19 },
     pressed: { opacity: 0.75 },
   } as const;
 }

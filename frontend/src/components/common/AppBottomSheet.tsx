@@ -391,7 +391,7 @@ function createStyles({ colors, text }: AppTheme) {
       paddingRight: 8,
       paddingTop: 6,
     },
-    title: { color: colors.textPrimary, flex: 1, fontFamily: fontFamilies.pretendardExtraBold, fontSize: 20, lineHeight: 28 },
+    title: { color: colors.textPrimary, flex: 1, fontFamily: fontFamilies.pretendardExtraBold, fontSize: 24, lineHeight: 34 },
     content: { paddingHorizontal: 20, paddingVertical: 16 },
     overflowScroll: { flexGrow: 0, flexShrink: 1 },
     footer: {

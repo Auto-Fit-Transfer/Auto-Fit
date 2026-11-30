@@ -201,7 +201,7 @@ function createStyles({ colors }: AppTheme) {
     label: { ...a.p15, color: colors.textPrimary },
     detail: a.note,
     timeRow: { alignItems: 'center', flexDirection: 'row', gap: 8, paddingBottom: 14 },
-    timeInput: { backgroundColor: colors.surface, borderRadius: 10, color: colors.textPrimary, fontFamily: fontFamilies.pretendardRegular, fontSize: 15, flex: 1, minWidth: 63, padding: 8, textAlign: 'center' },
+    timeInput: { backgroundColor: colors.surface, borderRadius: 10, color: colors.textPrimary, fontFamily: fontFamilies.pretendardRegular, fontSize: 16, flex: 1, minWidth: 63, padding: 8, textAlign: 'center' },
     timeSave: a.mini,
     timeSaveText: a.miniText,
     note: a.note,

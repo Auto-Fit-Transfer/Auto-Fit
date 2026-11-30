@@ -184,7 +184,7 @@ function createStyles({ colors }: AppTheme) {
     allergenGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
     allergenButton: { flexBasis: '23%', flexGrow: 1 },
     card: { ...a.card, gap: 10, paddingBottom: 20, paddingHorizontal: 22, paddingTop: 18 },
-    otherTitle: { ...a.q, color: colors.textPrimary, fontFamily: fontFamilies.pretendardBold, fontSize: 14.5, lineHeight: 20, marginBottom: 0 },
+    otherTitle: { ...a.q, color: colors.textPrimary, fontFamily: fontFamilies.pretendardBold, fontSize: 14, lineHeight: 19, marginBottom: 0 },
     otherInput: { ...a.field, ...a.input },
     optional: { ...a.note, fontFamily: fontFamilies.pretendardRegular },
     noticeText: a.note,

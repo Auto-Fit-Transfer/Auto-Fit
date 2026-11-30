@@ -163,7 +163,7 @@ function createStyles({ colors }: AppTheme) {
   return {
     // renewal B (11/27): the address in a white card, like every form in this app
     card: { ...a.card, paddingBottom: 20, paddingHorizontal: 22, paddingTop: 18 },
-    label: { color: colors.textPrimary, fontFamily: fontFamilies.pretendardBold, fontSize: 14.5, lineHeight: 20 },
+    label: { color: colors.textPrimary, fontFamily: fontFamilies.pretendardBold, fontSize: 14, lineHeight: 19 },
     backToLogin: { alignItems: 'center', height: 44, justifyContent: 'center', marginTop: 8 },
     backToLoginText: a.link,
     sentCard: {

@@ -241,7 +241,7 @@ function createStyles({ colors }: AppTheme) {
     note: a.note,
     row: { alignItems: 'center', borderBottomColor: colors.surfaceMuted, borderBottomWidth: 2, flexDirection: 'row', gap: spacing.md, paddingHorizontal: spacing.lg, paddingVertical: spacing.md },
     rowMe: { backgroundColor: colors.surfaceMuted },
-    rank: { color: colors.textSecondary, fontFamily: fontFamilies.pretendardExtraBold, fontSize: 22, lineHeight: 26, textAlign: 'center', width: 32 },
+    rank: { color: colors.textSecondary, fontFamily: fontFamilies.pretendardExtraBold, fontSize: 24, lineHeight: 28, textAlign: 'center', width: 32 },
     // the top three in gold, A's colour for points
     rankTop: { color: colors.textPrimary },
     nickname: { ...a.p15, color: colors.textPrimary, flex: 1 },

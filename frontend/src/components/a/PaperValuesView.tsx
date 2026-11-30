@@ -146,8 +146,8 @@ function createStyles({ colors }: AppTheme) {
     filePreviewImage: { bottom: 0, left: 0, position: 'absolute', right: 0, top: 0 },
     paperLine: { backgroundColor: colors.onAiMuted, borderRadius: 1, height: 2 },
     fileTexts: { flex: 1, gap: 2, minWidth: 0 },
-    fileName: { color: colors.aiHello, fontFamily: fontFamilies.pretendardBold, fontSize: 13, lineHeight: 18 },
-    aiTitle: { color: colors.onAi, fontFamily: fontFamilies.pretendardExtraBold, fontSize: 17, lineHeight: 24 },
+    fileName: { color: colors.aiHello, fontFamily: fontFamilies.pretendardBold, fontSize: 14, lineHeight: 19 },
+    aiTitle: { color: colors.onAi, fontFamily: fontFamilies.pretendardExtraBold, fontSize: 16, lineHeight: 23 },
 
     tabs: { backgroundColor: colors.surface, borderRadius: 999, flexDirection: 'row', padding: 4 },
     tab: { alignItems: 'center', borderRadius: 999, flex: 1, height: 40, justifyContent: 'center' },
@@ -160,7 +160,7 @@ function createStyles({ colors }: AppTheme) {
     row: { alignItems: 'center', flexDirection: 'row', gap: 10, minHeight: 52 },
     rowLine: { borderTopColor: colors.border, borderTopWidth: 1 },
     rowLabel: { color: colors.textSecondary, flex: 1, fontSize: 14, lineHeight: 20 },
-    rowValue: { color: colors.textPrimary, fontFamily: fontFamilies.pretendardBold, fontSize: 15, lineHeight: 21, maxWidth: '55%' },
+    rowValue: { color: colors.textPrimary, fontFamily: fontFamilies.pretendardBold, fontSize: 16, lineHeight: 22, maxWidth: '55%' },
     rowMissing: { color: colors.textSecondary, fontFamily: fontFamilies.pretendardMedium },
     unit: { ...a.p12, color: colors.textSecondary },
 

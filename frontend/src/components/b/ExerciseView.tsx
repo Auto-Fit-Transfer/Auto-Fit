@@ -153,15 +153,15 @@ function createStyles({ colors }: AppTheme) {
     root: { backgroundColor: colors.background, flex: 1 },
     by: { alignItems: 'center', flexDirection: 'row', gap: 8, marginBottom: -4 },
     face: { borderColor: colors.border, borderRadius: 15, borderWidth: 1.5 },
-    byText: { color: colors.textSecondary, fontFamily: fontFamilies.pretendardMedium, fontSize: 13, lineHeight: 18 },
+    byText: { color: colors.textSecondary, fontFamily: fontFamilies.pretendardMedium, fontSize: 14, lineHeight: 19 },
     ai: { backgroundColor: colors.aiCard, borderRadius: 28, gap: 4, paddingHorizontal: 20, paddingVertical: 18 },
-    aiTitle: { color: colors.onAi, fontFamily: fontFamilies.pretendardBold, fontSize: 15, lineHeight: 22 },
-    aiFacts: { color: colors.onAiMuted, fontSize: 12.5, lineHeight: 18 },
+    aiTitle: { color: colors.onAi, fontFamily: fontFamilies.pretendardBold, fontSize: 16, lineHeight: 23 },
+    aiFacts: { color: colors.onAiMuted, fontSize: 12, lineHeight: 17 },
     choices: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 10 },
     choice: { alignItems: 'center', backgroundColor: colors.aiRaised, borderRadius: 999, justifyContent: 'center', minHeight: 40, paddingHorizontal: 15 },
     choiceMain: { backgroundColor: colors.lilac, minWidth: 96 },
     choiceOff: { backgroundColor: colors.aiRaised },
-    choiceText: { color: colors.onAi, fontFamily: fontFamilies.pretendardBold, fontSize: 13, lineHeight: 18 },
+    choiceText: { color: colors.onAi, fontFamily: fontFamilies.pretendardBold, fontSize: 14, lineHeight: 19 },
     choiceMainText: { color: colors.lilacInk, fontFamily: fontFamilies.pretendardExtraBold },
     choiceOffText: { color: colors.onAiMuted },
     // the demo GIFs have white baked in
@@ -183,7 +183,7 @@ function createStyles({ colors }: AppTheme) {
       paddingLeft: 14,
       paddingRight: 10,
     },
-    kindText: { color: colors.textPrimary, fontFamily: fontFamilies.pretendardBold, fontSize: 13, lineHeight: 18 },
+    kindText: { color: colors.textPrimary, fontFamily: fontFamilies.pretendardBold, fontSize: 14, lineHeight: 19 },
     error: {
       alignItems: 'center',
       backgroundColor: colors.surface,
@@ -194,12 +194,12 @@ function createStyles({ colors }: AppTheme) {
       paddingHorizontal: 18,
       paddingVertical: 14,
     },
-    errorText: { color: colors.textPrimary, flex: 1, fontSize: 13.5, lineHeight: 20 },
-    errorRetry: { color: colors.textPrimary, fontFamily: fontFamilies.pretendardBold, fontSize: 13.5, lineHeight: 20 },
+    errorText: { color: colors.textPrimary, flex: 1, fontSize: 14, lineHeight: 21 },
+    errorRetry: { color: colors.textPrimary, fontFamily: fontFamilies.pretendardBold, fontSize: 14, lineHeight: 21 },
 
     card: { backgroundColor: colors.surface, borderRadius: 28, gap: 14, paddingHorizontal: 22, paddingVertical: 20 },
     factRow: { alignItems: 'center', flexDirection: 'row', gap: 12, justifyContent: 'space-between', minHeight: 34 },
-    facts: { color: colors.textPrimary, flex: 1, fontFamily: fontFamilies.pretendardBold, fontSize: 13.5, lineHeight: 20 },
+    facts: { color: colors.textPrimary, flex: 1, fontFamily: fontFamilies.pretendardBold, fontSize: 14, lineHeight: 21 },
     mini: {
       backgroundColor: colors.surfaceMuted,
       borderRadius: 999,
@@ -207,7 +207,7 @@ function createStyles({ colors }: AppTheme) {
       justifyContent: 'center',
       paddingHorizontal: 14,
     },
-    miniText: { color: colors.textPrimary, fontFamily: fontFamilies.pretendardBold, fontSize: 12.5, lineHeight: 18 },
+    miniText: { color: colors.textPrimary, fontFamily: fontFamilies.pretendardBold, fontSize: 12, lineHeight: 17 },
     move: {
       alignItems: 'center',
       borderTopColor: colors.border,
@@ -218,14 +218,14 @@ function createStyles({ colors }: AppTheme) {
       minHeight: 52,
       paddingVertical: 10,
     },
-    moveName: { color: colors.textPrimary, flex: 1, fontFamily: fontFamilies.pretendardBold, fontSize: 15, lineHeight: 22 },
-    moveDetail: { color: colors.textSecondary, fontSize: 13, lineHeight: 19 },
+    moveName: { color: colors.textPrimary, flex: 1, fontFamily: fontFamilies.pretendardBold, fontSize: 16, lineHeight: 23 },
+    moveDetail: { color: colors.textSecondary, fontSize: 14, lineHeight: 20 },
 
     // The same inner edge as the card above, so the two lists start on one line.
     rows: { backgroundColor: colors.surface, borderRadius: 28, paddingHorizontal: 22, paddingVertical: 4 },
     row: { alignItems: 'center', flexDirection: 'row', gap: 10, minHeight: 56, paddingVertical: 8 },
     rowLine: { borderTopColor: colors.border, borderTopWidth: 1 },
-    rowTitle: { color: colors.textPrimary, flex: 1, fontFamily: fontFamilies.pretendardBold, fontSize: 14.5, lineHeight: 21 },
-    rowDetail: { color: colors.textSecondary, flexShrink: 1, fontSize: 12.5, lineHeight: 18 },
+    rowTitle: { color: colors.textPrimary, flex: 1, fontFamily: fontFamilies.pretendardBold, fontSize: 14, lineHeight: 20 },
+    rowDetail: { color: colors.textSecondary, flexShrink: 1, fontSize: 12, lineHeight: 17 },
   } as const;
 }

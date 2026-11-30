@@ -242,7 +242,7 @@ function createStyles({ colors }: AppTheme) {
     provisional: { ...a.p12, backgroundColor: colors.warningLight, borderRadius: 99, color: colors.textPrimary, overflow: 'hidden', paddingHorizontal: 8 },
     ruleNote: a.note,
     label: { ...a.q, marginBottom: 0, marginTop: 6 },
-    input: { backgroundColor: colors.surface, borderRadius: 12, color: colors.textPrimary, fontFamily: fontFamilies.pretendardRegular, fontSize: 15, minHeight: 48, paddingHorizontal: 12, paddingVertical: 10 },
+    input: { backgroundColor: colors.surface, borderRadius: 12, color: colors.textPrimary, fontFamily: fontFamilies.pretendardRegular, fontSize: 16, minHeight: 48, paddingHorizontal: 12, paddingVertical: 10 },
     switchRow: { alignItems: 'center', flexDirection: 'row', gap: 12, marginTop: 4 },
     switchLabel: { ...a.p12, color: colors.textBody, flex: 1 },
   } as const;

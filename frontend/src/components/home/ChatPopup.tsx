@@ -833,9 +833,9 @@ function createStyles({ colors }: AppTheme) {
     title: {
       color: colors.textBody,
       fontFamily: fontFamilies.pretendardBold,
-      fontSize: 18,
+      fontSize: 24,
       includeFontPadding: false,
-      lineHeight: 24,
+      lineHeight: 32,
     },
     closeButton: {
       alignItems: 'center',

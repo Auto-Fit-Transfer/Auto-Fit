@@ -242,7 +242,7 @@ const styles = StyleSheet.create({
   tagSpot: { position: 'absolute' },
   tag: { alignItems: 'center', backgroundColor: '#FFFFFF', borderRadius: 999, flexDirection: 'row', gap: 5, minHeight: 36, paddingHorizontal: 13 },
   tagNone: { borderColor: '#7B5CF0', borderWidth: 2 },
-  tagText: { color: '#010101', fontFamily: fontFamilies.pretendardMedium, fontSize: 12.5, lineHeight: 17 },
+  tagText: { color: '#010101', fontFamily: fontFamilies.pretendardMedium, fontSize: 12, lineHeight: 16 },
   tagNum: { color: '#010101', fontFamily: fontFamilies.pretendardExtraBold, fontSize: 14 },
   card: { aspectRatio: PIC_W / PIC_H, backgroundColor: '#E4E4E4', borderRadius: 24, overflow: 'hidden' },
   reveal: { left: 0, overflow: 'hidden', position: 'absolute', top: 0 },
@@ -252,5 +252,5 @@ const styles = StyleSheet.create({
   caption: { fontFamily: fontFamilies.pretendardMedium, fontSize: 12, lineHeight: 16 },
   chips: { flexDirection: 'row', gap: 6 },
   chip: { borderRadius: 14, paddingHorizontal: 12, paddingVertical: 5 },
-  chipText: { fontFamily: fontFamilies.pretendardBold, fontSize: 13, lineHeight: 18 },
+  chipText: { fontFamily: fontFamilies.pretendardBold, fontSize: 14, lineHeight: 19 },
 });

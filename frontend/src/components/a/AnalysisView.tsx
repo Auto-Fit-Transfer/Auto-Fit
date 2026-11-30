@@ -277,7 +277,7 @@ function createStyles({ colors }: AppTheme) {
     // my goal, and what is suggested for it
     plan: { gap: 6, padding: 16 },
     rule: { backgroundColor: colors.surfaceMuted, height: 2, marginVertical: 8 },
-    title: { color: colors.textPrimary, fontFamily: fontFamilies.pretendardExtraBold, fontSize: 22, lineHeight: 26 },
+    title: { color: colors.textPrimary, fontFamily: fontFamilies.pretendardExtraBold, fontSize: 24, lineHeight: 28 },
     tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
     tag: { ...a.p12, backgroundColor: colors.surfaceMuted, borderRadius: 99, color: colors.textPrimary, overflow: 'hidden', paddingHorizontal: 8, paddingVertical: 2 },
 

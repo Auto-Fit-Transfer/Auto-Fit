@@ -402,7 +402,7 @@ function createSStyles({ colors }: AppTheme) {
   // Renewal B (exercise.src.html #vRun): no outlines, the demo in a white card, the tip as the black voice
   // line, one ring for the count, the sets as thin bars, two pill buttons at the bottom.
   const a = aForm(colors);
-  const b13 = { fontFamily: fontFamilies.pretendardBold, fontSize: 13, lineHeight: 18 } as const;
+  const b13 = { fontFamily: fontFamilies.pretendardBold, fontSize: 14, lineHeight: 19 } as const;
   const pill = { alignItems: 'center', borderRadius: 999, height: 54, justifyContent: 'center', paddingHorizontal: 12 } as const;
   return {
     root: { backgroundColor: colors.background, flex: 1 },
@@ -417,7 +417,7 @@ function createSStyles({ colors }: AppTheme) {
     subTime: { ...b13, color: colors.textSecondary, fontFamily: fontFamilies.pretendardMedium, fontVariant: TABULAR },
     prog: { backgroundColor: colors.surfaceMuted, borderRadius: 3, height: 5, marginTop: -4, overflow: 'hidden' },
     progFill: { backgroundColor: colors.textPrimary, borderRadius: 3, height: '100%' },
-    move: { color: colors.textPrimary, fontFamily: fontFamilies.pretendardExtraBold, fontSize: 26, lineHeight: 34 },
+    move: { color: colors.textPrimary, fontFamily: fontFamilies.pretendardExtraBold, fontSize: 24, lineHeight: 31 },
     // The demo GIFs have a white background baked in, so the card is white in both themes.
     stage: { alignItems: 'center', backgroundColor: '#FFFFFF', borderRadius: 28, justifyContent: 'center', overflow: 'hidden' },
     mediaImage: { ...StyleSheet.absoluteFill, height: '100%', width: '100%' },
@@ -425,15 +425,15 @@ function createSStyles({ colors }: AppTheme) {
     playCircle: { alignItems: 'center', backgroundColor: colors.primary, borderRadius: 24, height: 48, justifyContent: 'center', width: 48 },
     mediaText: { ...a.p12, color: '#6A6B76' },
     paused: { ...StyleSheet.absoluteFill, alignItems: 'center', backgroundColor: 'rgba(255,255,255,0.82)', justifyContent: 'center' },
-    pausedText: { color: '#010101', fontFamily: fontFamilies.pretendardExtraBold, fontSize: 22, lineHeight: 30 },
+    pausedText: { color: '#010101', fontFamily: fontFamilies.pretendardExtraBold, fontSize: 24, lineHeight: 33 },
     say: { alignItems: 'center', backgroundColor: colors.aiCard, borderRadius: 24, flexDirection: 'row', gap: 10, minHeight: 44, paddingHorizontal: 16, paddingVertical: 11 },
-    sayText: { color: colors.onAi, flex: 1, fontFamily: fontFamilies.pretendardBold, fontSize: 13.5, lineHeight: 20 },
+    sayText: { color: colors.onAi, flex: 1, fontFamily: fontFamilies.pretendardBold, fontSize: 14, lineHeight: 21 },
     ringBox: { alignItems: 'center', alignSelf: 'center', height: RING, justifyContent: 'center', width: RING },
     ringSvg: { position: 'absolute', transform: [{ rotate: '-90deg' }] },
     ringText: { alignItems: 'center' },
     held: { opacity: 0.35 },
-    big: { color: colors.textPrimary, fontFamily: fontFamilies.pretendardExtraBold, fontSize: 64, fontVariant: TABULAR, lineHeight: 70 },
-    bigUnit: { color: colors.textSecondary, fontFamily: fontFamilies.pretendardBold, fontSize: 14.5, lineHeight: 20 },
+    big: { color: colors.textPrimary, fontFamily: fontFamilies.pretendardExtraBold, fontSize: 36, fontVariant: TABULAR, lineHeight: 39 },
+    bigUnit: { color: colors.textSecondary, fontFamily: fontFamilies.pretendardBold, fontSize: 14, lineHeight: 19 },
     meta: { alignItems: 'center', flexDirection: 'row', gap: 8, justifyContent: 'space-between', minHeight: 34 },
     metaText: { ...a.p12, color: colors.textSecondary, flexShrink: 1 },
     metaBold: { color: colors.textPrimary, fontFamily: fontFamilies.pretendardBold },
@@ -452,7 +452,7 @@ function createSStyles({ colors }: AppTheme) {
     cardText: { ...a.p12, color: colors.textSecondary },
     actions: { flexDirection: 'row', gap: 8 },
     secondaryButton: { ...pill, backgroundColor: colors.surface, flex: 1 },
-    secondaryText: { color: colors.textPrimary, fontFamily: fontFamilies.pretendardBold, fontSize: 15, lineHeight: 21 },
+    secondaryText: { color: colors.textPrimary, fontFamily: fontFamilies.pretendardBold, fontSize: 16, lineHeight: 22 },
     primaryButton: { ...pill, backgroundColor: colors.primary, flex: 1.4 },
     primaryText: a.goText,
     disabled: { backgroundColor: colors.surfaceMuted },
@@ -462,7 +462,7 @@ function createSStyles({ colors }: AppTheme) {
     sheetDim: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(0,0,0,0.45)' },
     sheet: { backgroundColor: colors.surface, borderTopLeftRadius: 28, borderTopRightRadius: 28, gap: 12, padding: 22 },
     sheetHeading: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' },
-    sheetTitle: { color: colors.textPrimary, fontFamily: fontFamilies.pretendardExtraBold, fontSize: 22, lineHeight: 30 },
+    sheetTitle: { color: colors.textPrimary, fontFamily: fontFamilies.pretendardExtraBold, fontSize: 24, lineHeight: 33 },
     sheetDescription: { ...a.p15, color: colors.textSecondary },
     notice: { alignItems: 'flex-start', backgroundColor: colors.warningLight, borderRadius: 20, flexDirection: 'row', gap: 8, padding: 14 },
     noticeTitle: { ...a.p15, color: colors.warning, fontFamily: fontFamilies.pretendardBold },

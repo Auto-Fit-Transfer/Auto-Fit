@@ -186,13 +186,13 @@ function createStyles({ colors }: AppTheme) {
     activeDot: { backgroundColor: colors.textPrimary },
     grid: { borderRadius: 16, gap: GAP, overflow: 'hidden', width: '100%' },
     moreOverlay: { alignItems: 'center', backgroundColor: 'rgba(0,0,0,0.5)', bottom: 0, justifyContent: 'center', left: 0, position: 'absolute', right: 0, top: 0 },
-    moreText: { color: '#FFFFFF', fontFamily: fontFamilies.pretendardExtraBold, fontSize: 22, lineHeight: 26 },
+    moreText: { color: '#FFFFFF', fontFamily: fontFamilies.pretendardExtraBold, fontSize: 24, lineHeight: 28 },
     group: { flex: 1, gap: GAP },
     cell: { backgroundColor: colors.surfaceMuted, flex: 1, overflow: 'hidden' },
     viewer: { backgroundColor: '#000000', flex: 1 },
     fullImage: { flex: 1 },
     viewerBar: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between', left: 16, position: 'absolute', right: 16 },
-    counter: { color: '#FFFFFF', fontFamily: fontFamilies.pretendardRegular, fontSize: 15, lineHeight: 21 },
+    counter: { color: '#FFFFFF', fontFamily: fontFamilies.pretendardRegular, fontSize: 16, lineHeight: 22 },
     close: { alignItems: 'center', backgroundColor: 'rgba(0, 0, 0, 0.45)', borderColor: '#FFFFFF', borderRadius: 12, borderWidth: 2, height: 40, justifyContent: 'center', width: 40 },
   } as const;
 }

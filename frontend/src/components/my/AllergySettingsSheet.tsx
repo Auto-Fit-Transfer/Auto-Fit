@@ -189,7 +189,7 @@ function createStyles({ colors }: AppTheme) {
     customChip: { alignItems: 'center', flexDirection: 'row', gap: 4 },
     selectedText: { ...a.p12, color: colors.onPrimary },
     addRow: { flexDirection: 'row', gap: 8 },
-    input: { backgroundColor: colors.surface, borderRadius: 12, color: colors.textPrimary, fontFamily: fontFamilies.pretendardRegular, fontSize: 15, flex: 1, height: 48, paddingHorizontal: 12 },
+    input: { backgroundColor: colors.surface, borderRadius: 12, color: colors.textPrimary, fontFamily: fontFamilies.pretendardRegular, fontSize: 16, flex: 1, height: 48, paddingHorizontal: 12 },
     addButton: { ...a.mini, height: 48, paddingHorizontal: 14 },
     addText: a.miniText,
     reference: { backgroundColor: colors.surfaceMuted, borderRadius: 18, gap: 2, paddingHorizontal: 16, paddingVertical: 14 },

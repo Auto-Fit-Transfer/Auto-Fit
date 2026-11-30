@@ -169,7 +169,7 @@ function createStyles({ colors }: AppTheme) {
   const a = aForm(colors);
   return {
     root: { alignSelf: 'center', backgroundColor: colors.background, flex: 1, maxWidth: 480, paddingHorizontal: 24, width: '100%' },
-    words: { color: colors.textPrimary, fontFamily: fontFamilies.pretendardBold, fontSize: 14.5, lineHeight: 20 },
+    words: { color: colors.textPrimary, fontFamily: fontFamilies.pretendardBold, fontSize: 14, lineHeight: 19 },
     note: { ...a.note, fontFamily: fontFamilies.pretendardRegular },
     center: { textAlign: 'center' },
     onText: a.onText,
@@ -194,14 +194,14 @@ function createStyles({ colors }: AppTheme) {
     segRow: { backgroundColor: colors.surface, borderRadius: 999, flexDirection: 'row', marginTop: 10, padding: 4 },
     seg: { alignItems: 'center', borderRadius: 999, flex: 1, height: 38, justifyContent: 'center' },
     segOn: a.on,
-    segText: { color: colors.textSecondary, fontFamily: fontFamilies.pretendardBold, fontSize: 13.5, lineHeight: 19 },
+    segText: { color: colors.textSecondary, fontFamily: fontFamilies.pretendardBold, fontSize: 14, lineHeight: 20 },
     // The list takes the height that is left, and scrolls inside itself.
     // as tall as its rows (a short list no longer leaves an empty box down to the foot), scrolling once they fill the screen
     list: { ...a.card, flexGrow: 0, flexShrink: 1, marginBottom: 6, marginTop: 14, minHeight: 150, overflow: 'hidden' },
     // the two lists as words, the open one bold
     tabs: { flexDirection: 'row', gap: 16, paddingHorizontal: 20, paddingTop: 12 },
     mini: { justifyContent: 'center', minHeight: 36 },
-    miniText: { color: colors.textSecondary, fontFamily: fontFamilies.pretendardMedium, fontSize: 13.5, lineHeight: 19 },
+    miniText: { color: colors.textSecondary, fontFamily: fontFamilies.pretendardMedium, fontSize: 14, lineHeight: 20 },
     on: {},
     tabOn: { color: colors.textPrimary, fontFamily: fontFamilies.pretendardExtraBold },
     rows: { paddingBottom: 6, paddingHorizontal: 20 },

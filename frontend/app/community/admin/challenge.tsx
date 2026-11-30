@@ -210,7 +210,7 @@ function createStyles({ colors }: AppTheme) {
     form: { gap: 8, paddingHorizontal: 16, paddingTop: 12 },
     lockedNote: { ...a.p12, backgroundColor: colors.surfaceMuted, borderRadius: 12, color: colors.textPrimary, overflow: 'hidden', padding: 12 },
     label: { ...a.q, marginBottom: 0, marginTop: 10 },
-    input: { backgroundColor: colors.surface, borderRadius: 12, color: colors.textPrimary, fontFamily: fontFamilies.pretendardRegular, fontSize: 15, minHeight: 48, paddingHorizontal: 12, paddingVertical: 10 },
+    input: { backgroundColor: colors.surface, borderRadius: 12, color: colors.textPrimary, fontFamily: fontFamilies.pretendardRegular, fontSize: 16, minHeight: 48, paddingHorizontal: 12, paddingVertical: 10 },
     readOnly: { backgroundColor: colors.surfaceMuted, color: colors.textSecondary },
     chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
     chip: { ...a.chip, height: 36, paddingHorizontal: 12 },

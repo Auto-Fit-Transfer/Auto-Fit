@@ -5,8 +5,8 @@ import { fontFamilies, type AppTheme } from '@/src/theme';
 // Pretendard letters. A screen not given its own B look yet still reads as B through these; the keys stay
 // renewal A's, so every screen that uses them keeps working.
 export function aForm(colors: AppTheme['colors']) {
-  const p12 = { fontFamily: fontFamilies.pretendardMedium, fontSize: 12.5, lineHeight: 18 } as const;
-  const p15 = { fontFamily: fontFamilies.pretendardRegular, fontSize: 15, lineHeight: 22 } as const;
+  const p12 = { fontFamily: fontFamilies.pretendardMedium, fontSize: 12, lineHeight: 17 } as const;
+  const p15 = { fontFamily: fontFamilies.pretendardRegular, fontSize: 16, lineHeight: 23 } as const;
   const box = {
     alignItems: 'center',
     backgroundColor: colors.surfaceMuted,
@@ -34,7 +34,7 @@ export function aForm(colors: AppTheme['colors']) {
       height: 50,
       paddingHorizontal: 16,
     },
-    input: { color: colors.textPrimary, fontFamily: fontFamilies.pretendardRegular, fontSize: 15 },
+    input: { color: colors.textPrimary, fontFamily: fontFamilies.pretendardRegular, fontSize: 16 },
     mini: { ...box, borderRadius: 999, height: 34, paddingHorizontal: 14 },
     miniText: { ...p12, color: colors.textPrimary, fontFamily: fontFamilies.pretendardBold },
     link: { ...p12, color: colors.textPrimary, fontFamily: fontFamilies.pretendardBold },

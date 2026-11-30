@@ -229,7 +229,7 @@ function createStyles({ colors }: AppTheme) {
     segRow: { flexDirection: 'row', gap: 6, paddingBottom: 4 },
     seg: { alignItems: 'center', borderRadius: 999, flex: 1, height: 40, justifyContent: 'center' },
     segOn: a.on,
-    segText: { color: colors.textSecondary, fontFamily: fontFamilies.pretendardBold, fontSize: 13.5, lineHeight: 19 },
+    segText: { color: colors.textSecondary, fontFamily: fontFamilies.pretendardBold, fontSize: 14, lineHeight: 20 },
     onText: a.onText,
     setup: { gap: 14 },
     q: a.q,

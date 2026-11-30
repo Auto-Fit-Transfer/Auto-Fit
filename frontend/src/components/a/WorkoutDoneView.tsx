@@ -196,7 +196,7 @@ function createStyles({ colors }: AppTheme) {
     win: { color: colors.textPrimary, fontFamily: fontFamilies.pretendardExtraBold, fontSize: 36, lineHeight: 40, marginBottom: 12 },
     rate: { flexDirection: 'row', gap: 10, justifyContent: 'center' },
     rateItem: { alignItems: 'center', gap: 2, width: 104 },
-    star: { fontSize: 26, lineHeight: 30 },
+    star: { fontSize: 24, lineHeight: 28 },
 
     // what I did: a line a move, then the two numbers
     did: { ...a.card, paddingBottom: 18, paddingHorizontal: 16, paddingTop: 16 },

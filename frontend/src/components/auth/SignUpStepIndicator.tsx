@@ -80,9 +80,9 @@ function createStyles({ colors }: AppTheme) {
     stepLabel: {
       ...typography.caption,
       color: colors.textDisabled,
-      fontSize: 9,
+      fontSize: 12,
       includeFontPadding: false,
-      lineHeight: 11,
+      lineHeight: 15,
       textAlign: 'center',
     },
     activeLabel: {

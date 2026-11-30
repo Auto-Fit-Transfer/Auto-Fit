@@ -124,7 +124,7 @@ function createStyles({ colors }: AppTheme) {
       color: colors.textPrimary,
       flex: 1,
       fontFamily: fontFamilies.pretendardRegular,
-      fontSize: 15,
+      fontSize: 16,
       height: '100%',
       includeFontPadding: false,
       // Lets a narrow field shrink the input so a unit on the right stays visible.
