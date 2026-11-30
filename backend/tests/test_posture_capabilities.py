@@ -16,12 +16,12 @@ from backend.app import posture_analysis
 from backend.app.posture_contract import PostureCapabilitiesResponse
 
 
-def capability(code, key, status="validated"):
+def capability(code, key, status="validated", *, movement_type="repetition"):
     return {
         "exercise_code": code,
         "display_name_ko": "운동",
         "camera_view": "side",
-        "movement_type": "repetition",
+        "movement_type": movement_type,
         "analysis_side_required": False,
         "validation_status": status,
         "rule_version": f"{code}-side-rules-v1",
@@ -36,6 +36,7 @@ CAPABILITIES = {
     "exercises": [
         capability("squat", "ex_96dcb551b33a8e"),
         capability("push_up", "ex_f6c866501f5ac0", "experimental"),
+        capability("plank", "ex_1234abcd", "experimental", movement_type="hold"),
     ],
 }
 

@@ -38,7 +38,7 @@ class PostureExerciseCapability(ContractModel):
     exercise_code: str = Field(min_length=1)
     display_name_ko: str = Field(min_length=1)
     camera_view: Literal["side", "front"]
-    movement_type: Literal["repetition"]
+    movement_type: Literal["repetition", "hold"]
     analysis_side_required: bool
     validation_status: Literal["validated", "experimental"]
     rule_version: str = Field(min_length=1)
