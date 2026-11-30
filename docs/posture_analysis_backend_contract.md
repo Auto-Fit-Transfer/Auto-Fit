@@ -4,6 +4,14 @@
 
 검증 가능한 합성 fixture는 [posture_analysis_contract_examples.json](posture_analysis_contract_examples.json)을 사용한다.
 
+## 결과 문장 말투
+
+- 새 분석 결과의 `assessment.summary`와 `findings[].explanation`은 해요체를 사용한다.
+- `findings[].guidance_steps[].instruction`은 `~해 주세요` 형태의 안내로 통일한다.
+- 스쿼트뿐 아니라 모든 등록 운동의 정상·교정 결과에 적용한다. 결과 문구는 기존 결정론적 규칙에서 생성하며 별도 LLM 호출을 추가하지 않는다.
+- `finding_code`, 필드 이름, Schema·규칙 버전, 점수·횟수·유지 시간 계산, `validated` / `experimental` 상태는 유지한다.
+- Backend와 Frontend는 새 응답의 문장을 그대로 저장·표시하면 된다. 기존 저장 결과를 일괄 변환하지 않으며, 이번 말투 변경을 위한 앱 수정이나 데이터 마이그레이션은 필요 없다.
+
 ## 현재 구현 범위
 
 - 진행 정보 Schema: `PostureAnalysisProgress`

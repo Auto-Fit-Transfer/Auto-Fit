@@ -578,13 +578,13 @@ class SquatPostureAnalyzer:
         )
         if correction_titles:
             summary = (
-                f"스쿼트 {len(measured)}회를 분석했습니다. "
-                f"우선 확인할 교정 항목: {', '.join(correction_titles)}."
+                f"스쿼트 {len(measured)}회를 분석했어요. "
+                f"먼저 확인할 점이 있어요. {'. '.join(correction_titles)}."
             )
         else:
             summary = (
                 f"스쿼트 {len(measured)}회에서 깊이, 상체 기울기와 "
-                "발뒤꿈치 접촉이 안정적으로 확인됐습니다."
+                "발뒤꿈치 접촉이 안정적으로 확인됐어요."
             )
 
         result = PostureAnalysisResult(
@@ -932,11 +932,11 @@ class SquatPostureAnalyzer:
             finding_code="excessive_torso_lean",
             title="상체가 많이 숙여져요",
             explanation=(
-                "최저점에서 몸통 기울기가 현재 기준인 45도를 넘었습니다."
+                "가장 낮은 자세에서 몸통 기울기가 현재 기준인 45도를 넘었어요."
             ),
             instructions=[
-                "가슴을 편 상태에서 시선을 앞쪽 바닥에 두세요.",
-                "통증이 없다면 깊이를 줄여 몸통을 안정시킨 뒤 다시 시도하세요.",
+                "가슴을 편 상태에서 시선을 앞쪽 바닥에 둬 주세요.",
+                "통증이 없다면 깊이를 줄여 몸통을 안정시킨 뒤 다시 시도해 주세요.",
             ],
         )
         add_correction(
@@ -944,11 +944,11 @@ class SquatPostureAnalyzer:
             finding_code="insufficient_squat_depth",
             title="스쿼트 깊이가 부족해요",
             explanation=(
-                "최저점의 무릎 각도가 현재 깊이 기준인 110도보다 큽니다."
+                "가장 낮은 자세의 무릎 각도가 현재 깊이 기준인 110도보다 커요."
             ),
             instructions=[
-                "발 전체로 바닥을 누르며 엉덩이를 뒤로 내려보세요.",
-                "통증 없는 범위에서만 조금씩 깊이를 늘리세요.",
+                "발 전체로 바닥을 누르며 엉덩이를 뒤로 내려 주세요.",
+                "통증 없는 범위에서만 조금씩 깊이를 늘려 주세요.",
             ],
         )
         add_correction(
@@ -956,11 +956,11 @@ class SquatPostureAnalyzer:
             finding_code="heel_lift",
             title="발뒤꿈치가 들려요",
             explanation=(
-                "동작 중 발뒤꿈치와 발끝의 높이 차이가 커졌습니다."
+                "동작 중 발뒤꿈치와 발끝의 높이 차이가 커졌어요."
             ),
             instructions=[
-                "발뒤꿈치와 엄지발가락 뿌리를 함께 바닥에 눌러주세요.",
-                "깊이를 줄여 발 전체 접촉을 유지한 뒤 다시 시도하세요.",
+                "발뒤꿈치와 엄지발가락 뿌리를 함께 바닥에 눌러 주세요.",
+                "깊이를 줄여 발 전체 접촉을 유지한 뒤 다시 시도해 주세요.",
             ],
         )
 
@@ -972,7 +972,7 @@ class SquatPostureAnalyzer:
                     finding_code="stable_heel_contact",
                     title="발뒤꿈치 접촉이 안정적이에요",
                     explanation=(
-                        "인식된 모든 회차에서 발뒤꿈치 들림 기준을 넘지 않았습니다."
+                        "인식된 모든 회차에서 발뒤꿈치 들림 기준을 넘지 않았어요."
                     ),
                     repetition_start=1,
                     repetition_end=len(repetitions),
@@ -988,7 +988,7 @@ class SquatPostureAnalyzer:
                     finding_code="stable_squat_depth",
                     title="상체와 스쿼트 깊이가 안정적이에요",
                     explanation=(
-                        "인식된 모든 회차가 현재 몸통 기울기와 깊이 기준 안에 있습니다."
+                        "인식된 모든 회차가 현재 몸통 기울기와 깊이 기준 안에 있어요."
                     ),
                     repetition_start=1,
                     repetition_end=len(repetitions),
@@ -1078,11 +1078,11 @@ _PUSH_UP_PRIMARY_RULE = _make_rule(
     finding_code="insufficient_push_up_depth",
     finding_title="푸시업 가동 범위를 확인해 주세요",
     finding_explanation=(
-        "최저점의 팔꿈치 각도가 현재 깊이 기준인 105도보다 큽니다."
+        "가장 낮은 자세의 팔꿈치 각도가 현재 깊이 기준인 105도보다 커요."
     ),
     guidance_steps=(
-        "몸통 정렬을 유지할 수 있는 범위에서 천천히 내려가세요.",
-        "통증이 있으면 깊이를 늘리지 말고 동작을 중단하세요.",
+        "몸통 정렬을 유지할 수 있는 범위에서 천천히 내려가 주세요.",
+        "통증이 있으면 깊이를 늘리지 말고 동작을 중단해 주세요.",
     ),
 )
 
@@ -1095,12 +1095,12 @@ _BODY_ALIGNMENT_RULE = _make_rule(
     finding_code="push_up_body_alignment",
     finding_title="머리부터 발목까지 정렬을 유지해 주세요",
     finding_explanation=(
-        "최저점에서 어깨·골반·발목 정렬 각도가 현재 기준인 "
-        "165도보다 작습니다."
+        "가장 낮은 자세에서 어깨·골반·발목 정렬 각도가 현재 기준인 "
+        "165도보다 작아요."
     ),
     guidance_steps=(
-        "복부와 엉덩이에 힘을 주고 몸통을 한 선으로 유지하세요.",
-        "정렬이 무너지면 반복 횟수나 깊이를 줄이세요.",
+        "복부와 엉덩이에 힘을 주고 몸통을 한 선으로 유지해 주세요.",
+        "정렬이 무너지면 반복 횟수나 깊이를 줄여 주세요.",
     ),
 )
 
@@ -1111,11 +1111,11 @@ _HIP_EXTENSION_RULE = _make_rule(
     finding_code="insufficient_hip_extension",
     finding_title="엉덩이를 조금 더 펴 주세요",
     finding_explanation=(
-        "상단의 고관절 각도가 현재 신전 기준인 160도보다 작습니다."
+        "상단의 고관절 각도가 현재 신전 기준인 160도보다 작아요."
     ),
     guidance_steps=(
-        "발 전체를 바닥에 두고 엉덩이를 천천히 들어 올리세요.",
-        "허리를 꺾지 말고 통증 없는 범위에서만 수행하세요.",
+        "발 전체를 바닥에 두고 엉덩이를 천천히 들어 올려 주세요.",
+        "허리를 꺾지 말고 통증 없는 범위에서만 수행해 주세요.",
     ),
 )
 
@@ -1129,10 +1129,10 @@ _BRIDGE_KNEE_RULE = _make_rule(
     finding_code="bridge_foot_position",
     finding_title="발 위치를 확인해 주세요",
     finding_explanation=(
-        "상단의 무릎 각도가 현재 확인 범위인 70~125도를 벗어났습니다."
+        "상단의 무릎 각도가 현재 확인 범위인 70~125도를 벗어났어요."
     ),
     guidance_steps=(
-        "무릎과 발목이 편안한 범위가 되도록 발 위치를 조절하세요.",
+        "무릎과 발목이 편안한 범위가 되도록 발 위치를 조절해 주세요.",
     ),
 )
 
@@ -1143,11 +1143,11 @@ _CURL_PRIMARY_RULE = _make_rule(
     finding_code="insufficient_curl_range",
     finding_title="컬 수축 범위를 확인해 주세요",
     finding_explanation=(
-        "최대 수축 지점의 팔꿈치 각도가 현재 기준인 80도보다 큽니다."
+        "최대 수축 지점의 팔꿈치 각도가 현재 기준인 80도보다 커요."
     ),
     guidance_steps=(
-        "팔꿈치를 몸통 가까이에 두고 통제된 속도로 들어 올리세요.",
-        "반동이 필요하면 중량이나 반복 속도를 낮추세요.",
+        "팔꿈치를 몸통 가까이에 두고 통제된 속도로 들어 올려 주세요.",
+        "반동이 필요하면 중량이나 반복 속도를 낮춰 주세요.",
     ),
 )
 
@@ -1160,10 +1160,10 @@ _UPPER_ARM_DRIFT_RULE = _make_rule(
     finding_code="upper_arm_drift",
     finding_title="위팔의 흔들림을 줄여 주세요",
     finding_explanation=(
-        "최대 수축 지점에서 위팔 기울기가 현재 기준인 30도를 넘었습니다."
+        "최대 수축 지점에서 위팔 기울기가 현재 기준인 30도를 넘었어요."
     ),
     guidance_steps=(
-        "어깨를 편안히 두고 팔꿈치 위치를 가능한 한 고정하세요.",
+        "어깨를 편안히 두고 팔꿈치 위치를 가능한 한 고정해 주세요.",
     ),
 )
 
@@ -1175,11 +1175,11 @@ _CALF_PRIMARY_RULE = _make_rule(
     finding_title="뒤꿈치 상승 범위를 확인해 주세요",
     finding_explanation=(
         "정규화된 뒤꿈치 상승량 또는 상단 발목 각도가 현재 "
-        "카프 레이즈 기준에 미치지 못했습니다."
+        "카프 레이즈 기준에 미치지 못했어요."
     ),
     guidance_steps=(
-        "벽을 가볍게 짚고 발 앞쪽으로 바닥을 누르며 천천히 올라가세요.",
-        "균형이 흔들리면 상승 높이를 줄이세요.",
+        "벽을 가볍게 짚고 발 앞쪽으로 바닥을 누르며 천천히 올라가 주세요.",
+        "균형이 흔들리면 상승 높이를 줄여 주세요.",
     ),
 )
 
@@ -1192,10 +1192,10 @@ _STRAIGHT_KNEE_RULE = _make_rule(
     finding_code="calf_raise_knee_flexion",
     finding_title="무릎 굽힘을 줄여 주세요",
     finding_explanation=(
-        "상단의 무릎 각도가 현재 기준인 155도보다 작습니다."
+        "상단의 무릎 각도가 현재 기준인 155도보다 작아요."
     ),
     guidance_steps=(
-        "무릎을 잠그지는 말고 편안하게 편 상태를 유지하세요.",
+        "무릎을 잠그지는 말고 편안하게 편 상태를 유지해 주세요.",
     ),
 )
 
@@ -1206,11 +1206,11 @@ _LUNGE_PRIMARY_RULE = _make_rule(
     finding_code="insufficient_lunge_depth",
     finding_title="런지 깊이를 확인해 주세요",
     finding_explanation=(
-        "최저점의 분석 다리 무릎 각도가 현재 기준인 110도보다 큽니다."
+        "가장 낮은 자세에서 분석한 다리의 무릎 각도가 현재 기준인 110도보다 커요."
     ),
     guidance_steps=(
-        "상체를 안정시킨 채 통증 없는 범위에서 천천히 내려가세요.",
-        "균형이 불안하면 깊이보다 자세 제어를 우선하세요.",
+        "상체를 안정시킨 채 통증 없는 범위에서 천천히 내려가 주세요.",
+        "균형이 불안하면 깊이보다 자세 제어를 우선해 주세요.",
     ),
 )
 
@@ -1223,10 +1223,10 @@ _LUNGE_TORSO_RULE = _make_rule(
     finding_code="lunge_torso_lean",
     finding_title="런지 중 상체 기울기를 줄여 주세요",
     finding_explanation=(
-        "최저점의 몸통 기울기가 현재 기준인 35도를 넘었습니다."
+        "가장 낮은 자세에서 몸통 기울기가 현재 기준인 35도를 넘었어요."
     ),
     guidance_steps=(
-        "시선을 앞에 두고 몸통을 길게 세운 상태로 내려가세요.",
+        "시선을 앞에 두고 몸통을 길게 세운 상태로 내려가 주세요.",
     ),
 )
 
@@ -1237,11 +1237,11 @@ _SPLIT_SQUAT_PRIMARY_RULE = _make_rule(
     finding_code="insufficient_split_squat_depth",
     finding_title="스플릿 스쿼트 깊이를 확인해 주세요",
     finding_explanation=(
-        "최저점의 분석 다리 무릎 각도가 현재 기준인 110도보다 큽니다."
+        "가장 낮은 자세에서 분석한 다리의 무릎 각도가 현재 기준인 110도보다 커요."
     ),
     guidance_steps=(
-        "발 위치를 유지하고 통증 없는 범위에서 천천히 내려가세요.",
-        "균형이 불안하면 깊이보다 자세 제어를 우선하세요.",
+        "발 위치를 유지하고 통증 없는 범위에서 천천히 내려가 주세요.",
+        "균형이 불안하면 깊이보다 자세 제어를 우선해 주세요.",
     ),
 )
 
@@ -1254,10 +1254,10 @@ _SPLIT_SQUAT_TORSO_RULE = _make_rule(
     finding_code="split_squat_torso_lean",
     finding_title="스플릿 스쿼트 중 상체 기울기를 줄여 주세요",
     finding_explanation=(
-        "최저점의 몸통 기울기가 현재 기준인 35도를 넘었습니다."
+        "가장 낮은 자세에서 몸통 기울기가 현재 기준인 35도를 넘었어요."
     ),
     guidance_steps=(
-        "시선을 앞에 두고 몸통을 길게 세운 상태로 내려가세요.",
+        "시선을 앞에 두고 몸통을 길게 세운 상태로 내려가 주세요.",
     ),
 )
 
@@ -1268,10 +1268,10 @@ _JUMPING_JACK_PRIMARY_RULE = _make_rule(
     finding_code="incomplete_jumping_jack_arm_range",
     finding_title="팔 올림 범위를 확인해 주세요",
     finding_explanation=(
-        "상단의 어깨 벌림 각도가 현재 기준인 140도보다 작습니다."
+        "상단의 어깨 벌림 각도가 현재 기준인 140도보다 작아요."
     ),
     guidance_steps=(
-        "양팔을 같은 속도로 올리고 어깨가 불편하면 범위를 줄이세요.",
+        "양팔을 같은 속도로 올리고 어깨가 불편하면 범위를 줄여 주세요.",
     ),
 )
 
@@ -1282,11 +1282,11 @@ _JUMPING_JACK_LEG_RULE = _make_rule(
     finding_code="incomplete_jumping_jack_leg_range",
     finding_title="다리 벌림 범위를 확인해 주세요",
     finding_explanation=(
-        "상단의 다리 벌림 각도가 현재 기준인 155도보다 큽니다."
+        "상단의 다리 벌림 각도가 현재 기준인 155도보다 커요."
     ),
     guidance_steps=(
-        "양발을 같은 속도로 벌리고 착지할 때 무릎을 부드럽게 사용하세요.",
-        "관절이 불편하면 점프 범위를 줄이거나 동작을 중단하세요.",
+        "양발을 같은 속도로 벌리고 착지할 때 무릎을 부드럽게 사용해 주세요.",
+        "관절이 불편하면 점프 범위를 줄이거나 동작을 중단해 주세요.",
     ),
 )
 
@@ -1298,10 +1298,10 @@ _JUMPING_JACK_ASYMMETRY_RULE = _make_rule(
     finding_code="jumping_jack_arm_asymmetry",
     finding_title="양팔 높이를 비슷하게 맞춰 주세요",
     finding_explanation=(
-        "상단의 좌우 어깨 벌림 각도 차이가 현재 기준인 20도를 넘었습니다."
+        "상단의 좌우 어깨 벌림 각도 차이가 현재 기준인 20도를 넘었어요."
     ),
     guidance_steps=(
-        "양팔을 같은 속도와 범위로 올려 보세요.",
+        "양팔을 같은 속도와 범위로 올려 주세요.",
     ),
 )
 
@@ -1312,11 +1312,11 @@ _PRESS_PRIMARY_RULE = _make_rule(
     finding_code="incomplete_shoulder_press_extension",
     finding_title="프레스 상단 범위를 확인해 주세요",
     finding_explanation=(
-        "상단의 팔꿈치 각도가 현재 신전 기준인 155도보다 작습니다."
+        "상단의 팔꿈치 각도가 현재 신전 기준인 155도보다 작아요."
     ),
     guidance_steps=(
-        "양팔을 같은 속도로 올리고 통제된 상태에서 내려오세요.",
-        "어깨 통증이 있으면 동작을 중단하세요.",
+        "양팔을 같은 속도로 올리고 통제된 상태에서 내려와 주세요.",
+        "어깨 통증이 있으면 동작을 중단해 주세요.",
     ),
 )
 
@@ -1329,10 +1329,10 @@ _OVERHEAD_SHOULDER_RULE = _make_rule(
     finding_code="shoulder_press_overhead_range",
     finding_title="팔의 머리 위 위치를 확인해 주세요",
     finding_explanation=(
-        "상단의 어깨 각도가 현재 머리 위 범위 기준인 140도보다 작습니다."
+        "상단의 어깨 각도가 현재 머리 위 범위 기준인 140도보다 작아요."
     ),
     guidance_steps=(
-        "허리를 과하게 젖히지 않는 범위에서 팔을 위로 이동하세요.",
+        "허리를 과하게 젖히지 않는 범위에서 팔을 위로 이동해 주세요.",
     ),
 )
 
@@ -1344,10 +1344,10 @@ _PRESS_ASYMMETRY_RULE = _make_rule(
     finding_code="shoulder_press_asymmetry",
     finding_title="양팔의 프레스 높이를 맞춰 주세요",
     finding_explanation=(
-        "상단의 좌우 팔꿈치 각도 차이가 현재 기준인 15도를 넘었습니다."
+        "상단의 좌우 팔꿈치 각도 차이가 현재 기준인 15도를 넘었어요."
     ),
     guidance_steps=(
-        "양쪽 중량과 올리는 속도를 맞추고 한쪽이 뒤처지면 반복을 줄이세요.",
+        "양쪽 중량과 올리는 속도를 맞추고 한쪽이 뒤처지면 반복을 줄여 주세요.",
     ),
 )
 
@@ -1359,11 +1359,11 @@ _LATERAL_RAISE_PRIMARY_RULE = _make_rule(
     finding_code="lateral_raise_range",
     finding_title="레터럴 레이즈 높이를 확인해 주세요",
     finding_explanation=(
-        "상단의 어깨 벌림 각도가 현재 확인 범위인 75~110도를 벗어났습니다."
+        "상단의 어깨 벌림 각도가 현재 확인 범위인 75~110도를 벗어났어요."
     ),
     guidance_steps=(
-        "반동 없이 팔을 어깨 높이 부근까지 천천히 올리세요.",
-        "어깨가 불편하면 높이와 중량을 낮추세요.",
+        "반동 없이 팔을 어깨 높이 부근까지 천천히 올려 주세요.",
+        "어깨가 불편하면 높이와 중량을 낮춰 주세요.",
     ),
 )
 
@@ -1376,10 +1376,10 @@ _LATERAL_RAISE_ELBOW_RULE = _make_rule(
     finding_code="lateral_raise_elbow_flexion",
     finding_title="팔꿈치 굽힘을 일정하게 유지해 주세요",
     finding_explanation=(
-        "상단의 팔꿈치 각도가 현재 기준인 145도보다 작습니다."
+        "상단의 팔꿈치 각도가 현재 기준인 145도보다 작아요."
     ),
     guidance_steps=(
-        "팔꿈치를 살짝만 굽힌 상태로 각도를 일정하게 유지하세요.",
+        "팔꿈치를 살짝만 굽힌 상태로 각도를 일정하게 유지해 주세요.",
     ),
 )
 
@@ -1391,10 +1391,10 @@ _LATERAL_RAISE_ASYMMETRY_RULE = _make_rule(
     finding_code="lateral_raise_asymmetry",
     finding_title="양팔 높이를 맞춰 주세요",
     finding_explanation=(
-        "상단의 좌우 어깨 벌림 각도 차이가 현재 기준인 15도를 넘었습니다."
+        "상단의 좌우 어깨 벌림 각도 차이가 현재 기준인 15도를 넘었어요."
     ),
     guidance_steps=(
-        "양팔을 같은 속도로 올리고 한쪽이 앞서면 중량을 낮추세요.",
+        "양팔을 같은 속도로 올리고 한쪽이 앞서면 중량을 낮춰 주세요.",
     ),
 )
 
@@ -1734,13 +1734,13 @@ class CyclicPostureAnalyzer:
         if correction_titles:
             summary = (
                 f"{self.descriptor.display_name_ko} {len(measured)}회를 "
-                f"분석했습니다. 우선 확인할 교정 항목: "
-                f"{', '.join(correction_titles)}."
+                f"분석했어요. 먼저 확인할 점이 있어요. "
+                f"{'. '.join(correction_titles)}."
             )
         else:
             summary = (
                 f"{self.descriptor.display_name_ko} {len(measured)}회가 "
-                "현재 구현된 각도 규칙 안에서 확인됐습니다."
+                "현재 구현된 각도 규칙 안에서 확인됐어요."
             )
 
         result = PostureAnalysisResult(
@@ -2028,7 +2028,7 @@ class CyclicPostureAnalyzer:
                     ),
                     title="현재 각도 규칙 안에서 동작이 안정적이에요",
                     explanation=(
-                        "인식된 모든 회차가 현재 구현된 각도 기준 안에 있습니다."
+                        "인식된 모든 회차가 현재 구현된 각도 기준 안에 있어요."
                     ),
                     repetition_start=1,
                     repetition_end=len(measured),
@@ -2277,13 +2277,13 @@ class PlankPostureAnalyzer:
         )
         if correction_titles:
             summary = (
-                f"플랭크 자세를 {duration_ms / 1000:.1f}초 분석했습니다. "
-                f"우선 확인할 교정 항목: {', '.join(correction_titles)}."
+                f"플랭크 자세를 {duration_ms / 1000:.1f}초 분석했어요. "
+                f"먼저 확인할 점이 있어요. {'. '.join(correction_titles)}."
             )
         else:
             summary = (
                 f"플랭크 자세를 {duration_ms / 1000:.1f}초 유지했고, "
-                "현재 구현된 측면 정렬 규칙 안에서 안정적으로 확인됐습니다."
+                "현재 구현된 측면 정렬 규칙 안에서 안정적으로 확인됐어요."
             )
 
         result = PostureHoldAnalysisResult(
@@ -2435,7 +2435,7 @@ class PlankPostureAnalyzer:
                     title="플랭크 중 골반이 처지지 않게 해 주세요",
                     explanation=(
                         "어깨와 발목을 잇는 선보다 골반이 아래로 내려간 "
-                        "프레임이 반복해서 확인됐습니다."
+                        "프레임이 반복해서 확인됐어요."
                     ),
                     repetition_start=None,
                     repetition_end=None,
@@ -2444,14 +2444,14 @@ class PlankPostureAnalyzer:
                             sequence_order=1,
                             instruction=(
                                 "복부와 엉덩이에 힘을 주고 골반을 몸통 선에 "
-                                "맞추세요."
+                                "맞춰 주세요."
                             ),
                         ),
                         PostureGuidanceStep(
                             sequence_order=2,
                             instruction=(
                                 "허리 통증이 있거나 정렬을 유지하기 어렵다면 "
-                                "즉시 자세를 풀고 쉬세요."
+                                "즉시 자세를 풀고 쉬어 주세요."
                             ),
                         ),
                     ],
@@ -2466,7 +2466,7 @@ class PlankPostureAnalyzer:
                     title="플랭크 중 골반을 너무 높이 들지 마세요",
                     explanation=(
                         "어깨와 발목을 잇는 선보다 골반이 위로 올라간 "
-                        "프레임이 반복해서 확인됐습니다."
+                        "프레임이 반복해서 확인됐어요."
                     ),
                     repetition_start=None,
                     repetition_end=None,
@@ -2475,7 +2475,7 @@ class PlankPostureAnalyzer:
                             sequence_order=1,
                             instruction=(
                                 "골반을 천천히 낮춰 어깨부터 발목까지 한 선에 "
-                                "가깝게 맞추세요."
+                                "가깝게 맞춰 주세요."
                             ),
                         )
                     ],
@@ -2495,7 +2495,7 @@ class PlankPostureAnalyzer:
                     explanation=(
                         "어깨·골반·발목 정렬 각도가 현재 기준인 "
                         f"{self._TARGET_ALIGNMENT_DEGREES:.0f}도보다 작은 "
-                        "프레임이 반복해서 확인됐습니다."
+                        "프레임이 반복해서 확인됐어요."
                     ),
                     repetition_start=None,
                     repetition_end=None,
@@ -2504,7 +2504,7 @@ class PlankPostureAnalyzer:
                             sequence_order=1,
                             instruction=(
                                 "목을 길게 두고 복부와 엉덩이를 함께 조여 "
-                                "몸통을 한 선으로 유지하세요."
+                                "몸통을 한 선으로 유지해 주세요."
                             ),
                         )
                     ],
@@ -2520,7 +2520,7 @@ class PlankPostureAnalyzer:
                     title="플랭크 정렬이 안정적이에요",
                     explanation=(
                         "분석된 유지 구간이 현재 어깨·골반·발목 정렬 "
-                        "규칙 안에서 확인됐습니다."
+                        "규칙 안에서 확인됐어요."
                     ),
                     repetition_start=None,
                     repetition_end=None,

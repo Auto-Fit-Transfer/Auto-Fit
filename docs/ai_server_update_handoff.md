@@ -12,9 +12,9 @@
 
 | 항목 | 값 |
 |---|---|
-| 문서 버전 | 1.10 |
+| 문서 버전 | 1.11 |
 | 최초 작성일 | 2026-11-02 |
-| 최종 갱신일 | 2026-11-27 |
+| 최종 갱신일 | 2026-11-30 |
 | 대상 | Frontend, Backend, AI Server, 배포·인프라 담당자 |
 | AI 저장소 | `Auto-Fit-Transfer/Auto-Fit` |
 | AI 브랜치 | `ai` |
@@ -1262,3 +1262,17 @@ Repository에는 다음 영역의 테스트가 존재한다.
 - 기존 기능 영향: 추천 실행 코드·API·운동 기록·자세 분석 상태 변경 없음. OpenAI·TTS 호출 없음. 11월 26일의 63개 회귀 테스트 결과는 과거 이력으로 유지하며 이번 데이터 수정의 앱 재생 검증을 대신하지 않음
 - Backend 작업: 두 키의 세 문장과 검토 상태 반영, 실제 선택 asset_id 대조, 기존 음성·앱 캐시 갱신 후 재생 확인
 - 상세 전달: [홈트 두 운동 안내 보완 인계서](exercise_guide_two_left_variants_handoff_2026-11-27.md)
+
+## 2026-11-30 · 자세 분석 결과 문장 해요체 통일
+
+- 상태: AI Server 로컬 문구 수정·검증 완료. 적용 커밋은 Git 이력으로 확인하며 운영 배포·동일 영상 재확인 대기
+- 대상: `POST /posture-analysis/analyze`의 `assessment.summary`, `findings[].explanation`, `findings[].guidance_steps[].instruction`
+- 변경: 정상·교정 요약과 설명을 해요체로, 교정 단계 안내를 `~해 주세요` 형태로 통일. 스쿼트·플랭크와 공통 반복 운동 규칙의 모든 등록 종목에 적용
+- 예: `스쿼트 2회를 분석했어요. 먼저 확인할 점이 있어요. 상체가 많이 숙여져요.` / `가장 낮은 자세에서 몸통 기울기가 현재 기준인 45도를 넘었어요.` / `가슴을 편 상태에서 시선을 앞쪽 바닥에 둬 주세요.`
+- 보존: finding_code·title·필드 이름·Schema/규칙 버전, 점수·각도 기준·횟수·유지 시간·판정·지원 종목 공개 상태 유지. 통증 시 중단·통증 없는 범위 등 안전 조건 유지
+- 영향: 기존 결정론적 결과 문구만 변경하며 OpenAI 또는 별도 문체 변환 호출 없음. 오류 메시지·촬영 안내·limitations는 이번 변경 범위에서 제외
+- 문서: 계약 예제 JSON과 [자세 분석 Backend 계약](posture_analysis_backend_contract.md), `AGENTS.md` 동기화. Pydantic Schema·OpenAPI 구조는 변경 없음
+- Backend/Frontend 작업: 새 결과 문장을 그대로 저장·표시. 이번 말투 변경에 따른 API 수정·앱 배포·기존 저장 문장 일괄 변환 불필요
+- 검증: `python -m pytest -q test_posture_analysis_service.py test_posture_analysis_contract.py test_backend_ai_integration_contract.py` — 66 passed. Windows sandbox의 비동기 테스트 정지 후 동일 가상환경에서 제한 밖 재실행해 완료. Python compile·`git diff --check` 통과
+- 변경 범위 검증: 서비스 AST 비교에서 비문자열 구조·수치·문자열 안 기준 숫자 변경 없음. 설명 31개와 안내 41개의 말투, 정상·교정 요약 분기 확인. 기존 테스트를 재사용했으며 실제 영상·OpenAI 호출은 수행하지 않음
+- 운영 확인: 배포 후 동일 스쿼트 영상으로 새 문장을 확인하고 점수·횟수·finding_code가 기존 결과와 같은지 비교. 운영 재시연은 아직 수행하지 않음

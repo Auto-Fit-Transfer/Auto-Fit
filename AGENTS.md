@@ -1153,6 +1153,13 @@ LLM은 검증된 메뉴의 설명과 guidance를 보조하며 영양값을 덮�
 자세 분석:
 
 - MediaPipe Pose 관절점과 운동별 결정론적 규칙을 사용한다.
+- 새 결과의 `assessment.summary`와 `findings[].explanation`은 해요체,
+  `findings[].guidance_steps[].instruction`은 `~해 주세요` 형태로 작성한다.
+  정상·교정 결과와 모든 등록 운동에 같은 기준을 적용한다.
+- 말투 수정은 기존 규칙의 결과 문자열에만 적용한다. `finding_code`, 필드,
+  점수·횟수·유지 시간·판정 기준·운영 공개 상태를 바꾸거나 LLM 호출을 추가하지
+  않는다. 통증 시 중단 등 기존 안전 안내를 보존하고, Backend의 기존 저장
+  결과는 일괄 변환하지 않는다. 문구 변경 후 기존 자세 분석·계약 테스트를 실행한다.
 - 원본 영상을 영구 저장하지 않는다.
 - Frontend에 노출할 종목은 하드코딩하지 않고
   `GET /posture-analysis/capabilities`의 `validated` 상태를 기준으로 한다.
