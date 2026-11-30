@@ -128,7 +128,7 @@ def load_exercise_guides() -> tuple[str, dict[str, dict[str, Any]], frozenset[st
                 raise ExerciseGuideError("Blocked guide contains spoken text")
             entries[key] = selected
             statuses[status] += 1
-        if len(entries) != 3080 or statuses != source["counts"]:
+        if len(entries) != 3082 or statuses != source["counts"]:
             raise ExerciseGuideError("Voice guide counts do not match the reviewed source")
         return "sha256:" + hashlib.sha256(raw).hexdigest(), entries, frozenset(excluded)
     except ExerciseGuideError:
