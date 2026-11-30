@@ -490,7 +490,8 @@ function summarizeSession(state: ExerciseSessionState | null): ExerciseSessionSu
         ? knownCalories.reduce((total, value) => total + value, 0)
         : null,
     completedCount: completedResults.length,
-    durationMinutes: Math.max(0, Math.round(totalElapsedSeconds / 60)),
+    // the moves done only, as the server totals the session (a skipped move's time is not workout time)
+    durationMinutes: Math.max(0, Math.round(completedResults.reduce((total, result) => total + result.elapsedSeconds, 0) / 60)),
     skippedCount: state.results.filter((result) => result.skipped).length,
     totalElapsedSeconds,
   };
