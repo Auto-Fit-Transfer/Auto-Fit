@@ -14,6 +14,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from backend.app.ai_server import AIEndpoint, AIServerClient, AIServerError, get_ai_server_config
 from backend.app.chat_persona import ChatCharacterId
+from backend.app.chat_trace import ai_http_stream
 from backend.app.chat_text import display_ai_text, redact_chat_text
 
 
@@ -179,7 +180,7 @@ async def request_model(
                                 "user_info": {}, "chat_history": []}
                 if character_id is not None:
                     request_body["character_id"] = character_id
-                async with client.stream("POST", config.url,
+                async with ai_http_stream(client, "POST", config.url,
                         headers={"Authorization": f"Bearer {config.api_key}"},
                         json=request_body) as response:
                     response.raise_for_status()

@@ -1,14 +1,18 @@
 import asyncio
+import json
+import logging
 from datetime import UTC, datetime, timedelta
 from unittest.mock import AsyncMock
 from uuid import uuid4
 
+import httpx
 import pytest
 from fastapi import HTTPException
 from fastapi.testclient import TestClient
 
 from backend.app import main
-from backend.app.ai_server import AIServerError
+from backend.app.ai_server import AIServerClient, AIServerConfig, AIServerError
+from backend.app.chat_trace import logger as trace_logger
 from backend.app.chat_storage import ChatStore
 from backend.app.exercise_chat import (
     InvalidExerciseChatResponse,
@@ -524,6 +528,44 @@ def test_duplicate_confirmation_returns_saved_result_without_ai(client, monkeypa
     assert result.json()["assistant_message"]["action"] == "exercise_session_adjust"
     ai.assert_not_awaited()
     latest.assert_not_awaited()
+
+
+def test_confirmation_retry_reuses_id_at_send_boundary_and_cached_reply_sends_nothing(client, monkeypatch, caplog):
+    caplog.set_level(logging.INFO, logger=trace_logger.name)
+    monkeypatch.setattr(ChatStore, "get", AsyncMock(return_value={"chat_id": CHAT}))
+    pending = AsyncMock(side_effect=[pending_row(), pending_row(), pending_row(consumed=True)])
+    monkeypatch.setattr(ExerciseChatStore, "pending", pending)
+    monkeypatch.setattr(ExerciseChatStore, "active_snapshot", AsyncMock(return_value=SNAPSHOT))
+    monkeypatch.setattr(ExerciseChatStore, "resolve_pending", AsyncMock(return_value=pending_row(consumed=True)["result"]))
+    monkeypatch.setattr(main, "get_ai_server_config", lambda: AIServerConfig("https://ai.example", "x" * 32))
+    stored_id = str(uuid4())
+    candidate_ids = []
+
+    async def rpc(self, name, body):
+        assert name == "begin_exercise_chat_ai_attempt"
+        assert (body["p_pending_action_id"], body["p_idempotency_key"], body["p_decision"]) == (PENDING, DECISION, "confirm")
+        candidate_ids.append(body["p_ai_request_id"])
+        return {"ai_request_id": stored_id, "attempt_number": len(candidate_ids)}
+
+    monkeypatch.setattr(ExerciseChatStore, "rpc", rpc)
+    call_ids = []
+
+    def receive(req):
+        assert req.url.path == "/chat/orchestrate" and req.headers["X-Request-ID"] == stored_id
+        call_ids.append(str(uuid4()))
+        return httpx.Response(500 if len(call_ids) == 1 else 200, json=confirmation_response(),
+                              headers={"X-Request-ID": stored_id, "X-AutoFit-Call-ID": call_ids[-1]})
+
+    monkeypatch.setattr(exercise_chat_service, "AIServerClient",
+                        lambda cfg: AIServerClient(cfg, transport=httpx.MockTransport(receive)))
+    path = f"/api/chats/{CHAT}/pending-actions/{PENDING}/confirm"
+    for expected in (502, 200, 200):
+        assert client.post(path, json={"idempotency_key": DECISION}).status_code == expected
+    assert len(set(candidate_ids)) == len(set(call_ids)) == 2
+    logs = [json.loads(record.getMessage()) for record in caplog.records if record.name == trace_logger.name]
+    assert [row["request_id"] for row in logs] == [stored_id] * 4
+    assert [row["attempt_number"] for row in logs] == [1, 1, 2, 2]
+    assert [row["ai_call_id"] for row in logs if row["event"] == "ai_chat_outbound_finished"] == call_ids
 
 
 def test_response_rejects_cross_session_pending_and_unsafe_guidance():

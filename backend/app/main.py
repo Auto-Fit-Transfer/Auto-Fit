@@ -11,6 +11,7 @@ from contextlib import asynccontextmanager, suppress
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal, ROUND_HALF_UP
+from functools import partial
 from math import ceil
 from typing import Annotated, Any, Literal
 from uuid import UUID, uuid4
@@ -39,6 +40,7 @@ from backend.app.chat_running import answer_running_course, search_running_cours
 from backend.app.chat_service import ServiceQuery
 from backend.app.chat_persona import ChatCharacterId
 from backend.app.chat_rate_limit import ChatRateLimiter
+from backend.app.chat_trace import chat_trace_scope
 from backend.app.exercise_chat import (
     InvalidExerciseChatResponse,
     answer_from_exercise_response,
@@ -5324,17 +5326,18 @@ async def preview_chat_answer(
     async def read_service(query: ServiceQuery):
         return await read_chat_service(request, query)
 
-    answer = await answer_question(
-        body.content,
-        load_scores,
-        load_records,
-        load_catalog,
-        prepare_routine=preview_routine,
-        load_score_items=load_score_items,
-        lookup_running_courses=lookup_running_courses,
-        read_service=read_service,
-        character_id=character_id,
-    )
+    async with chat_trace_scope():
+        answer = await answer_question(
+            body.content,
+            load_scores,
+            load_records,
+            load_catalog,
+            prepare_routine=preview_routine,
+            load_score_items=load_score_items,
+            lookup_running_courses=lookup_running_courses,
+            read_service=read_service,
+            character_id=character_id,
+        )
     return {"answer": answer}
 
 
@@ -5503,11 +5506,16 @@ async def resolve_exercise_pending_action(
         if config is None:
             raise HTTPException(503, detail="Exercise chat AI unavailable")
         try:
-            ai_response = await call_exercise_orchestrator(
-                config, "네" if decision == "confirm" else "취소",
-                snapshot, pending_action=pending["payload"],
-                character_id=character_id,
+            next_attempt = partial(
+                persistence.begin_decision_ai_attempt,
+                chat_id, pending_action_id, body.idempotency_key, decision,
             )
+            async with chat_trace_scope(next_attempt):
+                ai_response = await call_exercise_orchestrator(
+                    config, "네" if decision == "confirm" else "취소",
+                    snapshot, pending_action=pending["payload"],
+                    character_id=character_id,
+                )
             if isinstance(ai_response, dict) and ai_response.get("action") == "need_exercise_session_context":
                 raise HTTPException(409, detail={
                     "code": "SESSION_VERSION_CONFLICT",
@@ -5609,7 +5617,7 @@ async def send_chat_message(
     session_state = None
     pending_payload = None
     try:
-        async with asyncio.timeout(CHAT_REQUEST_TIMEOUT_SECONDS):
+        async with asyncio.timeout(CHAT_REQUEST_TIMEOUT_SECONDS), chat_trace_scope(store.ai_trace.next_attempt):
             result = await store.exchange(chat_id, body.client_message_id, body.content)
             if result is None:
                 async def load_catalog():

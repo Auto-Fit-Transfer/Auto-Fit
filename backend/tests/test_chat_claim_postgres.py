@@ -15,7 +15,7 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from backend.app import chat_answers, main
+from backend.app import main
 from backend.tests.test_main import TEST_SETTINGS
 
 
@@ -55,6 +55,7 @@ def apply_chat_schema(db):
         MIGRATIONS / "20261109042905_exercise_chat_proposal_exchange.sql",
         MIGRATIONS / "20261110014003_exercise_chat_pending_retention.sql",
         MIGRATIONS / "20261130075455_claim_chat_exchange_before_generation.sql",
+        MIGRATIONS / "20261130084314_trace_chat_ai_requests.sql",
     ):
         db.execute(path.read_text())
 
@@ -93,11 +94,11 @@ def chat_fixture(db):
     return user, chat, key
 
 
-def call(db, user, chat, key, token, *, text="일반 질문", answer=None, pending=None):
+def call(db, user, chat, key, token, *, text="일반 질문", answer=None, pending=None, ai_id=None):
     from psycopg.types.json import Jsonb
-    return db.execute("select process_chat_exchange(%s,%s,%s,%s,%s,%s,%s)",
+    return db.execute("select process_chat_exchange(%s,%s,%s,%s,%s,%s,%s,%s)",
                       (user, chat, key, text, token, None if answer is None else Jsonb(answer),
-                       None if pending is None else Jsonb(pending))).fetchone()[0]
+                       None if pending is None else Jsonb(pending), ai_id or uuid4())).fetchone()[0]
 
 
 def send_from_worker(socket, user, chat, key, start_claim, waiter_seen, model_calls, responses):
@@ -107,6 +108,7 @@ def send_from_worker(socket, user, chat, key, start_claim, waiter_seen, model_ca
     with psycopg.connect(host=socket, port=5432, user="postgres", dbname="postgres", autocommit=True) as db:
         db.execute("set role service_role")
         first_claim = True
+        outbound_ids = []
 
         def postgrest(req):
             nonlocal first_claim
@@ -126,24 +128,28 @@ def send_from_worker(socket, user, chat, key, start_claim, waiter_seen, model_ca
                     start_claim.wait(timeout=10)
                 result = call(db, args["p_user_id"], args["p_chat_id"], args["p_client_message_id"],
                               args["p_claim_token"], text=args["p_content"], answer=args["p_answer"],
-                              pending=args["p_pending_payload"])
+                              pending=args["p_pending_payload"], ai_id=args["p_ai_request_id"])
                 if result["state"] == "pending":
                     waiter_seen.set()
             return httpx.Response(200, json=result)
 
-        async def model(*args, **kwargs):
+        async def model(_transport, request):
+            assert str(request.url) == "https://ai.example/chat"
+            outbound_ids.append(request.headers["X-Request-ID"])
             with model_calls.get_lock():
                 model_calls.value += 1
             assert waiter_seen.wait(10), "the other process did not observe the in-flight claim"
-            return ANSWER["content"]
+            return httpx.Response(200, json={"answer": ANSWER["content"], "model": "test"},
+                                  headers={"X-Request-ID": outbound_ids[-1], "X-AutoFit-Call-ID": str(uuid4())})
 
-        chat_answers.general_information = model
+        os.environ.update(CHAT_AI_ENABLED="true", CHAT_AI_URL="https://ai.example/chat", CHAT_AI_API_KEY="x" * 32)
+        httpx.AsyncHTTPTransport.handle_async_request = model
         main.app.dependency_overrides[main.get_current_user] = lambda: main.AuthenticatedUser(id=user)
         main.app.dependency_overrides[main.get_settings] = lambda: TEST_SETTINGS
         main.app.state.supabase_http_client = httpx.AsyncClient(transport=httpx.MockTransport(postgrest))
         result = TestClient(main.app).post(f"/api/chats/{chat}/messages",
                                            json={"content": "일반 질문", "client_message_id": key})
-        responses.put((os.getpid(), result.status_code, result.json()))
+        responses.put((os.getpid(), result.status_code, result.json(), outbound_ids))
 
 
 def test_two_processes_generate_charge_and_store_once(pg_socket, db):
@@ -166,9 +172,16 @@ def test_two_processes_generate_charge_and_store_once(pg_socket, db):
                 worker.terminate()
                 worker.join(5)
         replies.close()
-    assert len({pid for pid, _, _ in results}) == 2
-    assert sorted(status for _, status, _ in results) == [200, 201]
-    assert len({body["assistant_message"]["message_id"] for _, _, body in results}) == 1
+    assert len({pid for pid, _, _, _ in results}) == 2
+    assert sorted(status for _, status, _, _ in results) == [200, 201]
+    assert len({body["assistant_message"]["message_id"] for _, _, body, _ in results}) == 1
+    for _, status, body, ids in results:
+        assert len(ids) == (1 if status == 201 else 0)
+        assert "ai_request_id" not in body["user_message"]
+    sent_id, = [rid for _, _, _, ids in results for rid in ids]
+    assert sent_id not in (key, user, chat)
+    assert db.execute("select ai_request_id::text from chat_messages where user_id=%s and sender_type='user'",
+                      (user,)).fetchone() == (sent_id,)
     assert waiter_seen.is_set() and calls.value == 1
     counts = dict(db.execute("select bucket, count(*) from chat_rate_limit_events where user_id=%s group by bucket",
                              (user,)).fetchall())
@@ -182,7 +195,8 @@ def test_claim_conflict_fencing_and_crash_recovery(db):
 
     user, chat, key = chat_fixture(db)
     owner, other = uuid4(), uuid4()
-    assert call(db, user, chat, key, owner)["state"] == "claimed"
+    initial_id = uuid4()
+    assert call(db, user, chat, key, owner, ai_id=initial_id)["state"] == "claimed"
     with pytest.raises(psycopg.Error, match="IDEMPOTENCY_CONFLICT"):
         call(db, user, chat, key, other, text="다른 질문")
     with pytest.raises(psycopg.Error, match="CHAT_NOT_FOUND"):
@@ -197,6 +211,7 @@ def test_claim_conflict_fencing_and_crash_recovery(db):
         call(db, user, chat, key, other, answer=ANSWER)
     db.execute("update chat_generation_claims set claimed_at=now()-interval '91 seconds' where user_id=%s", (user,))
     recovered = call(db, user, chat, key, other)["exchange"]
+    assert recovered["user_message"]["ai_request_id"] == str(initial_id)
     assert recovered["is_replay"] and recovered["assistant_message"]["required_data"] == ["request_interrupted"]
     assert call(db, user, chat, key, owner, answer=ANSWER)["exchange"] == recovered
     assert db.execute("select count(*) from chat_rate_limit_events where user_id=%s", (user,)).fetchone() == (1,)
@@ -259,3 +274,65 @@ def test_claim_permissions_and_retention(db):
     db.execute("update chat_generation_claims set claimed_at=now()-interval '31 days' where user_id=%s", (user,))
     assert db.execute("select autofit_maintenance.purge_expired_chat_messages()").fetchone()[0]["deleted_generation_claims"] == 1
     assert db.execute("select count(*) from chat_generation_claims where user_id=%s", (user,)).fetchone() == (0,)
+
+
+def test_message_trace_survives_commit_replay_and_changes_for_next_message(db):
+    user, chat, key = chat_fixture(db)
+    used_ids = []
+    for message_key in (key, uuid4()):
+        token, rid = uuid4(), uuid4()
+        assert call(db, user, chat, message_key, token, ai_id=rid)["state"] == "claimed"
+        assert db.execute("select ai_request_id from chat_generation_claims where user_id=%s and client_message_id=%s",
+                          (user, message_key)).fetchone() == (rid,)
+        for result in (call(db, user, chat, message_key, token, answer=ANSWER),
+                       call(db, user, chat, message_key, uuid4())):
+            assert result["exchange"]["user_message"]["ai_request_id"] == str(rid)
+        used_ids.append(rid)
+    assert len(set(used_ids)) == 2
+
+
+def test_decision_attempts_share_only_the_matching_logical_request(pg_socket, db):
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Barrier
+    import psycopg
+
+    user, chat, key = chat_fixture(db)
+    card, session, plan, source_key = (uuid4() for _ in range(4))
+    db.execute("insert into exercise_sessions(exercise_session_id,user_id,plan_session_id) values(%s,%s,%s)",
+               (session, user, plan))
+    db.execute("""insert into chat_messages(user_id,chat_id,sender_type,client_message_id,content,pending_action_id)
+        values(%s,%s,'assistant',%s,'모의 확인 카드',%s)""", (user, chat, source_key, card))
+    db.execute("""insert into exercise_chat_pending_actions
+        (pending_action_id,user_id,chat_id,source_client_message_id,session_id,plan_session_id,session_version,payload)
+        values(%s,%s,%s,%s,%s,%s,'1','{}')""", (card, user, chat, source_key, session, plan))
+    sql = "select begin_exercise_chat_ai_attempt(%s,%s,%s,%s,%s,%s)"
+    sync = Barrier(2)
+
+    def attempt(candidate):
+        with psycopg.connect(host=pg_socket, port=5432, user="postgres", dbname="postgres", autocommit=True) as conn:
+            conn.execute("set role service_role")
+            sync.wait(timeout=5)
+            return conn.execute(sql, (user, chat, card, key, "confirm", candidate)).fetchone()[0]
+
+    candidates = [uuid4(), uuid4()]
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        results = list(pool.map(attempt, candidates))
+    ids = {r["ai_request_id"] for r in results}
+    assert len(ids) == 1 and ids <= {str(candidate) for candidate in candidates}
+    assert sorted(r["attempt_number"] for r in results) == [1, 2]
+    for new_key, decision in ((key, "cancel"), (uuid4(), "confirm")):
+        rid = uuid4()
+        assert db.execute(sql, (user, chat, card, new_key, decision, rid)).fetchone()[0] == {
+            "ai_request_id": str(rid), "attempt_number": 1,
+        }
+    with pytest.raises(psycopg.Error, match="PENDING_ACTION_NOT_FOUND"):
+        db.execute(sql, (uuid4(), chat, card, key, "confirm", uuid4()))
+    for role in ("anon", "authenticated"):
+        for signature in ("begin_exercise_chat_ai_attempt(uuid,uuid,uuid,uuid,text,uuid)",
+                          "process_chat_exchange(uuid,uuid,uuid,text,uuid,jsonb,jsonb,uuid)"):
+            assert not db.execute("select has_function_privilege(%s,%s,'execute')", (role, signature)).fetchone()[0]
+        assert not db.execute("select has_table_privilege(%s,'exercise_chat_decision_ai_traces','select')",
+                              (role,)).fetchone()[0]
+    db.execute("delete from exercise_chat_pending_actions where pending_action_id=%s", (card,))
+    assert db.execute("select count(*) from exercise_chat_decision_ai_traces where pending_action_id=%s",
+                      (card,)).fetchone() == (0,)

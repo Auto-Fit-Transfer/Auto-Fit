@@ -433,6 +433,7 @@
     "20261119071137_saved_routine_sessions.sql",
     "20261123011515_stop_exercise_session.sql",
     "20261126082517_saved_routine_exercise_key.sql",
-    "20261130075455_claim_chat_exchange_before_generation.sql"
+    "20261130075455_claim_chat_exchange_before_generation.sql",
+    "20261130084314_trace_chat_ai_requests.sql"
   ]
 }

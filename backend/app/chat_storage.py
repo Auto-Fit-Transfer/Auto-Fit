@@ -9,6 +9,7 @@ from uuid import UUID, uuid4
 import httpx
 from fastapi import HTTPException
 
+from backend.app.chat_trace import ChatTrace
 from backend.app.http_client import client_scope
 
 CHAT_FIELDS = "chat_id,title,status,created_at,updated_at"
@@ -76,6 +77,7 @@ class ChatStore:
         # FastAPI creates this store for each incoming request. Clients never
         # provide the token that authorizes writing the generated answer.
         self._claim_token = str(uuid4())
+        self.ai_trace = ChatTrace()
 
     async def request(self, method, path, *, params=None, body=None):
         try:
@@ -167,6 +169,7 @@ class ChatStore:
             "p_user_id": self.user_id, "p_chat_id": str(chat_id),
             "p_client_message_id": str(client_message_id), "p_content": content, "p_answer": answer,
             "p_claim_token": self._claim_token, "p_pending_payload": pending_payload,
+            "p_ai_request_id": self.ai_trace.request_id,
         }
         delay = 0.25
         while True:

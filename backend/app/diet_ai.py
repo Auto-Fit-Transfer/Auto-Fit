@@ -15,6 +15,8 @@ from typing import Any, Awaitable, Callable, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
+from backend.app.chat_trace import chat_trace_scope, current_or_new_attempt_source
+
 
 MealType = Literal["breakfast", "lunch", "dinner", "snack"]
 ModelRequester = Callable[[str], Awaitable[str | None]]
@@ -418,6 +420,7 @@ async def generate_ai_meals(
         if (signature := meal_food_signature(foods))
     }
     for slot in slot_contracts:
+        next_attempt = current_or_new_attempt_source()
         accepted: dict[str, Any] | None = None
         retry_feedback: dict[str, Any] | None = None
         for attempt in range(3):
@@ -457,7 +460,8 @@ async def generate_ai_meals(
                 "(정수), unit, calories, carbohydrates, protein, fat(모두 정수)가 필요합니다.\n"
                 + json.dumps(payload, ensure_ascii=False)
             )
-            raw = await request_model(prompt)
+            async with chat_trace_scope(next_attempt):
+                raw = await request_model(prompt)
             if not raw:
                 log_attempt(
                     "rejected", "model_unavailable", slot, attempt_number, attempt_started

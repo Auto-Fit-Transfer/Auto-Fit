@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from typing import Any
-from uuid import UUID
+from uuid import UUID, uuid4
 
 import httpx
 from fastapi import HTTPException
@@ -11,6 +11,7 @@ from fastapi import HTTPException
 from backend.app.ai_server import AIEndpoint, AIServerClient, AIServerConfig
 from backend.app.chat_persona import ChatCharacterId
 from backend.app.chat_text import redact_chat_text
+from backend.app.chat_trace import safe_uuid4
 from backend.app.http_client import client_scope
 
 
@@ -85,6 +86,20 @@ class ExerciseChatStore:
         if not isinstance(result, dict):
             raise HTTPException(502, detail="Invalid exercise chat RPC response")
         return result
+
+    async def begin_decision_ai_attempt(
+        self, chat_id: UUID, pending_id: UUID, key: UUID, decision: str,
+    ) -> tuple[str, int]:
+        result = await self.rpc("begin_exercise_chat_ai_attempt", {
+            "p_user_id": self.user_id, "p_chat_id": str(chat_id),
+            "p_pending_action_id": str(pending_id), "p_idempotency_key": str(key),
+            "p_decision": decision, "p_ai_request_id": str(uuid4()),
+        })
+        request_id = safe_uuid4(result.get("ai_request_id"))
+        number = result.get("attempt_number")
+        if request_id is None or type(number) is not int or number < 1:
+            raise HTTPException(502, detail="Invalid exercise chat RPC response")
+        return request_id, number
 
     async def active_snapshot(self) -> dict[str, Any] | None:
         sessions = await self.request("GET", "exercise_sessions", params={

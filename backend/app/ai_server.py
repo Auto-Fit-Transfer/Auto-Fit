@@ -17,6 +17,8 @@ from urllib.parse import urlsplit
 
 import httpx
 
+from backend.app.chat_trace import ai_http_stream
+
 
 class AIEndpoint(str, Enum):
     DIET = "/recommend/diet"
@@ -208,8 +210,8 @@ class AIServerClient:
                     timeout=http_timeout or HTTP_TIMEOUT_SECONDS, follow_redirects=False,
                     trust_env=False, transport=self._transport,
                 ) as client:
-                    async with client.stream(
-                        method, self.config.base_url.rstrip("/") + path,
+                    async with ai_http_stream(
+                        client, method, self.config.base_url.rstrip("/") + path,
                         headers={
                             "Authorization": f"Bearer {self.config.api_key}",
                             "Accept": "application/json",
