@@ -33,6 +33,8 @@ export interface ExerciseItem {
   targetDurationSeconds: number | null;
   targetWeightKg: number | null;
   thumbnailUrl: string | null;
+  // the catalog's trained parts (back-end e236069): upper_body | core | lower_body | full_body; empty when not sent
+  bodyRegions?: string[];
   // the server's v4 voice guide verdict for the GIF it chose (docs/exercise-voice-guide-v4-contract-20261127.md)
   demoAssetId?: string | null;
   voiceGuideStatus?: VoiceGuideStatus | null;

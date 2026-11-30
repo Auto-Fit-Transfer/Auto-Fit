@@ -2,15 +2,21 @@ import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 
 import type { PostCondition } from '@/src/components/a/WorkoutDoneView';
+import type { BodyPart } from '@/src/features/b/bodyParts';
 import { DoneView } from '@/src/components/b/DoneView';
 
 // Development only: renewal B's workout result with a sample workout, to look at it without signing in.
 // ?state=answered (how it felt is answered, something hurt) | skipped (one move skipped) | bare (the app
 // was closed in between: only the totals are left) | nopoints (the +5 rule was not met)
+// &g=male (the male figure; female by default) &parts=core,lower (the trained parts; core by default, none = no model)
 const nothing = () => undefined;
 
 export default function BDoneSample() {
-  const { state } = useLocalSearchParams<{ state?: string }>();
+  const { g, parts, state } = useLocalSearchParams<{ g?: string; parts?: string; state?: string }>();
+  const body = {
+    gender: g === 'male' ? ('male' as const) : ('female' as const),
+    parts: (parts ?? 'core').split(',').filter((part): part is BodyPart => part === 'core' || part === 'upper' || part === 'lower'),
+  };
   const [difficulty, setDifficulty] = useState<number | null>(state === 'answered' ? 4 : null);
   const [hadPain, setHadPain] = useState(state === 'answered');
   const [areas, setAreas] = useState<string[]>(state === 'answered' ? ['waist'] : []);
@@ -20,6 +26,7 @@ export default function BDoneSample() {
   return (
     <DoneView
       areas={areas}
+      body={body}
       button={{ disabled: false, label: '완료' }}
       change={change}
       count={3}

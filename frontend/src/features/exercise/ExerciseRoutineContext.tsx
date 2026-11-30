@@ -198,6 +198,7 @@ function mapExerciseItems(result: ApiRecord): ExerciseItem[] {
         targetDurationSeconds: readNumber(item, ['target_duration_seconds']),
         targetWeightKg: readNumber(item, ['target_weight_kg']),
         thumbnailUrl: readString(item, ['thumbnail_url']),
+        bodyRegions: readStringArray(item, ['body_regions']),
         demoAssetId: readString(item, ['demo_asset_id']),
         voiceGuideStatus: readVoiceGuideStatus(item),
         voiceGuide: readVoiceGuide(item),

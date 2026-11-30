@@ -10,9 +10,14 @@ import { fontFamilies, useAppTheme, useThemedStyles, type AppTheme } from '@/src
 
 import { Headline } from './Headline';
 
+import type { BodyGender, BodyPart } from '@/src/features/b/bodyParts';
+
+import { BodyModel } from './BodyModel';
+
 // Renewal B's workout result (exercise.src.html #vDone): the title and where the points stand, the three
-// numbers in one card, a line a move, then how it felt in a fold (optional). No muscle model, effect or
-// next pick: the server gives none of them. app/exercise/completion.tsx fills it; app/dev/b-done.tsx with samples.
+// numbers in one card, the muscle model with the parts trained today (when the moves carry body_regions), a line
+// a move, then how it felt in a fold (optional). No effect line or next pick: the server gives neither.
+// app/exercise/completion.tsx fills it; app/dev/b-done.tsx with samples.
 const INTENSITIES = [
   { label: '쉬웠어요', value: 2 },
   { label: '적당했어요', value: 3 },
@@ -40,6 +45,7 @@ export interface DoneViewProps {
   sets: number | null; // sets done; null once the app was closed in between
   tier: { next: string; left: string } | null;
   noPoints?: boolean; // the server's +5 rule was not met: the workout is saved, the points are not
+  body?: { gender: BodyGender; parts: BodyPart[] } | null; // no parts: no model
   difficulty: number | null;
   hadPain: boolean;
   areas: string[];
@@ -106,6 +112,8 @@ export function DoneView(props: DoneViewProps) {
             </View>
           ))}
         </View>
+
+        {props.body?.parts.length ? <BodyModel gender={props.body.gender} parts={props.body.parts} /> : null}
 
         {rows.length ? (
           <View style={[styles.card, styles.recs]}>

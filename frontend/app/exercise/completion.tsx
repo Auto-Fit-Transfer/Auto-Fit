@@ -3,7 +3,9 @@ import { useRouter } from 'expo-router';
 import { Alert } from 'react-native';
 
 import { getExerciseApiErrorMessage, saveExerciseSessionFeedback } from '@/src/api/exercise';
+import { getProfile } from '@/src/api/home';
 import { getHabitTierProgress } from '@/src/api/tier';
+import { trainedParts, type BodyGender } from '@/src/features/b/bodyParts';
 import type { PostCondition } from '@/src/components/a/WorkoutDoneView';
 import { DoneView } from '@/src/components/b/DoneView';
 import { useExerciseRoutine } from '@/src/features/exercise/ExerciseRoutineContext';
@@ -21,6 +23,7 @@ export default function ExerciseCompletionScreen() {
   const latestSession = saved ? null : recommended;
   const resultRecordCompleted = saved ? false : recordedBefore;
   const [tier, setTier] = useState<TierLook | null>(null);
+  const [gender, setGender] = useState<BodyGender | null>(null);
   const [difficulty, setDifficulty] = useState<number | null>(null);
   const [hadPain, setHadPain] = useState(false);
   const [change, setChange] = useState<PostCondition>('normal');
@@ -34,6 +37,8 @@ export default function ExerciseCompletionScreen() {
   useEffect(() => {
     let active = true;
     void getHabitTierProgress().then(({ progress }) => { if (active) setTier(tierLook(progress)); }, () => undefined);
+    // shortcut: 'other' or no answer shows the female figure (the service is aimed at women in their 20s-40s); add a neutral figure if that changes
+    void getProfile().then(({ profile }) => { if (active) setGender(profile?.gender === 'male' ? 'male' : 'female'); }, () => { if (active) setGender('female'); });
     return () => { active = false; };
   }, []);
   const goHome = useCallback(() => { clearSession(); router.dismissTo('/exercise'); }, [clearSession, router]);
@@ -70,10 +75,15 @@ export default function ExerciseCompletionScreen() {
     };
   });
   const sets = session ? session.results.reduce((sum, result) => sum + (result.completedSets ?? 0), 0) : null;
+  // The muscle model: the parts of the moves with at least one set done, on the figure of the profile's gender.
+  const parts = trainedParts((session?.exercises ?? [])
+    .filter((exercise) => (session?.results.find((item) => item.sessionItemId === exercise.sessionItemId)?.completedSets ?? 0) > 0)
+    .map((exercise) => exercise.bodyRegions));
 
   return (
     <DoneView
       areas={selectedAreas}
+      body={gender ? { gender, parts } : null}
       button={{ disabled: saving || !sessionId, label: saving ? '저장 중…' : resultRecordCompleted ? '분석 보기' : '완료' }}
       change={change}
       count={count}
