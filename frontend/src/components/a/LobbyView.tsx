@@ -157,10 +157,14 @@ export function LobbyView({ name, who, tier, quests, bell, steps, onMe, onAsk, o
           <Text style={styles.big}>{tier?.left ?? '—'}</Text>
           <Text style={styles.small}>{tier?.next ?? '티어를 불러오고 있어요'}</Text>
         </View>
-        <View style={styles.line}>
-          <View style={[styles.fill, { width: `${tier?.ratio ?? 0}%` }]} />
-          <View style={[styles.tick, { left: '33.3%' }]} />
-          <View style={[styles.tick, { left: '66.6%' }]} />
+        {/* The bar clips its own fill inside the outline; the head and the goal sit outside it (11/30 iPhone: the
+            fill ran over the outline and the ends smeared). */}
+        <View style={styles.lineWrap}>
+          <View style={styles.line}>
+            <View style={[styles.fill, { width: `${tier?.ratio ?? 0}%` }]} />
+            <View style={[styles.tick, { left: '33.3%' }]} />
+            <View style={[styles.tick, { left: '66.6%' }]} />
+          </View>
           <View style={[styles.mark, { left: `${tier?.ratio ?? 0}%` }]}>
             <HeroHead tier={tierIndex} who={who} />
           </View>
@@ -360,17 +364,16 @@ function createStyles({ colors }: AppTheme) {
     roadRow: { alignItems: 'baseline', flexDirection: 'row', gap: 8 },
     big: { color: colors.ink, fontFamily: fontFamilies.galmuri11Bold, fontSize: 36, lineHeight: 40 },
     small: { ...p12, color: colors.textSecondary },
+    lineWrap: { marginLeft: 2, marginRight: 40, marginTop: 32 },
     line: {
       backgroundColor: colors.track,
       borderColor: colors.ink,
       borderRadius: 99,
       borderWidth: 2,
       height: 16,
-      marginLeft: 2,
-      marginRight: 40,
-      marginTop: 32,
+      overflow: 'hidden',
     },
-    fill: { backgroundColor: colors.primary, borderRadius: 99, bottom: -1, left: -1, position: 'absolute', top: -1 },
+    fill: { backgroundColor: colors.primary, bottom: 0, left: 0, position: 'absolute', top: 0 },
     tick: { backgroundColor: colors.ink, bottom: 0, marginLeft: -1, position: 'absolute', top: 0, width: 2 },
     mark: { marginLeft: -13, position: 'absolute', top: -30 },
     goal: {

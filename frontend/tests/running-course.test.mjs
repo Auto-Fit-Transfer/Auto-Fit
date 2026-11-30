@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { canPreviewRoute, courseDifficultyLabel, hasRenderablePath, previewRouteInput, routePoints, routePolyline } from '../src/features/running/courseRoute.ts';
+import { canPreviewRoute, courseDifficultyLabel, courseNeverDrawable, hasRenderablePath, previewRouteInput, routePoints, routePolyline } from '../src/features/running/courseRoute.ts';
 import { kakaoMapHtml } from '../src/features/running/kakaoMap.ts';
 
 test('kakao map page encodes the key and draws only numeric route points', () => {
@@ -76,4 +76,15 @@ test('course difficulty shows Korean words and hides unknown codes', () => {
   assert.equal(courseDifficultyLabel('moderate'), '보통');
   assert.equal(courseDifficultyLabel('unknown'), null);
   assert.equal(courseDifficultyLabel(undefined), null);
+});
+
+test('a course the app can never draw is left out of the list (11/30 loop course with no midpoints)', () => {
+  const point = (latitude, longitude) => ({ name: '입구', coordinate: { latitude, longitude } });
+  const loop = { requires_route_validation: true, source_type: 'official_metadata', start: point(35.1, 126.9), end: point(35.1, 126.9), waypoints: [{ name: '전망대' }] };
+  assert.equal(courseNeverDrawable(loop), true);
+  assert.equal(courseNeverDrawable({ ...loop, end: point(35.12, 126.92) }), false);
+  assert.equal(courseNeverDrawable({ requires_route_validation: true, source_type: 'official_metadata', start: { name: '입구' }, end: { name: '출구' } }), true);
+  assert.equal(courseNeverDrawable({ source_type: 'official_gpx', path: [] }), true);
+  assert.equal(courseNeverDrawable({ source_type: 'official_gpx', path: [{ latitude: 35.1, longitude: 126.9 }, { latitude: 35.2, longitude: 126.9 }] }), false);
+  assert.equal(courseNeverDrawable({ source_type: 'official_metadata' }), false);
 });

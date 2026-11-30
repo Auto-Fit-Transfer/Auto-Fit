@@ -2,20 +2,18 @@ import { useEffect } from 'react';
 import { useRouter } from 'expo-router';
 import { View } from 'react-native';
 
-import AutofitWordmark from '@/assets/icons/autofit-wordmark.svg';
-import AutofitWordmarkDark from '@/assets/icons/autofit-wordmark-dark.svg';
+import { ALoading } from '@/src/components/a/ALoading';
 import { getPostLoginDestination } from '@/src/features/auth/postLoginDestination';
 import { startDestination } from '@/src/features/auth/startDestination';
 import { getSupabaseClient } from '@/src/lib/supabase';
-import { useAppTheme, useThemedStyles, type AppTheme } from '@/src/theme';
+import { WIDE } from '@/src/components/a/wide';
+import { useThemedStyles, type AppTheme } from '@/src/theme';
 
 const splashDuration = 3000;
 
 export default function SplashScreen() {
-  const { isDark } = useAppTheme();
   const styles = useThemedStyles(createStyles);
   const router = useRouter();
-  const Wordmark = isDark ? AutofitWordmarkDark : AutofitWordmark;
 
   useEffect(() => {
     let active = true;
@@ -33,7 +31,8 @@ export default function SplashScreen() {
 
   return (
     <View style={styles.root}>
-      <Wordmark accessibilityLabel="autofit" height={41} width={151} />
+      {/* Renewal A opens on its own loading look (a-loading.html), not the old white page with the word mark (11/30) */}
+      <ALoading label="Auto-Fit 여는 중" />
     </View>
   );
 }
@@ -41,12 +40,10 @@ export default function SplashScreen() {
 function createStyles({ colors }: AppTheme) {
   return {
     root: {
-      alignItems: 'center',
       alignSelf: 'center',
-      backgroundColor: colors.surface,
+      backgroundColor: colors.background,
       flex: 1,
-      justifyContent: 'center',
-      maxWidth: 412,
+      maxWidth: WIDE ? 412 : undefined,
       width: '100%',
     },
   } as const;

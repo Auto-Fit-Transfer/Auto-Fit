@@ -40,6 +40,16 @@ export function canPreviewRoute(course: RunningCourse) {
   return previewRouteInput(course) !== null;
 }
 
+// A course the app can never draw: it needs a route drawn from its ends but has none to draw from (a loop with only
+// a name between, 11/30 '생용 누리길'), or it should carry its own route and does not. Such a course can't be kept or run,
+// so the list leaves it out. Same rules as the course screen's notices.
+export function courseNeverDrawable(course: RunningCourse) {
+  const source = course.source?.source_type ?? course.source_type;
+  if (hasRenderablePath(course)) return false;
+  if (course.requires_route_validation === true) return !canPreviewRoute(course);
+  return source === 'official_gpx' || source === 'auto_generated';
+}
+
 const courseDifficultyLabels: Record<string, string> = {
   easy: '쉬움',
   moderate: '보통',

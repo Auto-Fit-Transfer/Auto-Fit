@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { aForm } from '@/src/components/a/form';
+import { WIDE } from '@/src/components/a/wide';
 import { JoinScene } from '@/src/components/a/JoinScene';
 import BackIcon from '@/assets/icons/common/chevrons/Left.svg';
 
@@ -59,9 +60,10 @@ export function AuthPage({
     >
       {isLogin ? (
         // Renewal A: signing in is the game's title screen - the street, my character on it, and the name.
-        // The street takes the height the form below leaves, so the screen has no empty half.
-        <JoinScene bigFrom={440} style={[styles.title, { minHeight: 300 + insets.top }]} tier={1}>
-          <Text accessibilityRole="header" style={[styles.titleName, { top: insets.top + 44 }]}>Auto-Fit</Text>
+        // The street takes the height the form below leaves, so the screen has no empty half. It starts under the
+        // status bar (11/30 iPhone check: the clock sat on the picture).
+        <JoinScene bigFrom={440} style={[styles.title, { marginTop: insets.top, minHeight: 300 }]} tier={1}>
+          <Text accessibilityRole="header" style={[styles.titleName, { top: 44 }]}>Auto-Fit</Text>
         </JoinScene>
       ) : (
         <View style={[styles.header, { paddingTop: insets.top + 6 }]}>
@@ -182,7 +184,8 @@ export function AuthButton({
 function createStyles({ colors }: AppTheme) {
   const a = aForm(colors);
   return {
-    root: { alignSelf: 'center', backgroundColor: colors.background, flex: 1, maxWidth: 412, width: '100%' },
+    // 412 keeps a phone's width on the web and tablets; a phone itself uses its whole width (a 440-wide iPhone showed bands at the sides)
+    root: { alignSelf: 'center', backgroundColor: colors.background, flex: 1, maxWidth: WIDE ? 412 : undefined, width: '100%' },
     title: { borderRadius: 0, borderWidth: 0 },
     titleName: {
       color: '#FFFFFF',

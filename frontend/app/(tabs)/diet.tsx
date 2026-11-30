@@ -13,6 +13,7 @@ import {
   getDietPreferences,
   getDietWeeklySummary,
   getRebalanceStatus,
+  generateWeeklyDiet,
   getWeeklyDiet,
   getWeeklyDietFeedback,
   previewRebalance,
@@ -32,7 +33,7 @@ import { ApiError } from '@/src/api/client';
 import { awardTierActivity } from '@/src/api/tier';
 import { mealAllergyNotice } from '@/src/features/diet/allergyConflict';
 import { useAllergyNames } from '@/src/features/diet/useAllergyNames';
-import { menuStyleFailure } from '@/src/features/diet/menuStyle';
+import { menuStyleFailure, menuStyleLabel } from '@/src/features/diet/menuStyle';
 import { weeklyDietErrorCode } from '@/src/features/diet/weeklyDietErrors';
 import {
   isApiRecord,
@@ -500,13 +501,41 @@ export default function DietScreen() {
     ]);
   }, [regenerateMeal]);
 
+  // The week already made keeps its menus when the style changes (the server leaves menu_style_preference out of its
+  // context check), so a changed style offers to make this week again in the new style (11/30 iPhone: after 일반식 the
+  // week could not be had as 건강식). The server remakes a kept week when it is sent the week's version.
+  const remakeWeek = async (plan: WeeklyPlan, style: Exclude<MenuStylePreference, null>) => {
+    const requestId = ++weeklyRequestRef.current;
+    setWeeklyLoading(true);
+    setWeeklyError(null);
+    try {
+      const fresh = await generateWeeklyDiet(plan.week_start_date, plan.version);
+      if (!isMountedRef.current || requestId !== weeklyRequestRef.current) return;
+      setWeeklyPlan(fresh);
+      void loadFeedback(fresh.weekly_diet_plan_id);
+    } catch (error) {
+      if (!isMountedRef.current) return;
+      Alert.alert(`${menuStyleLabel(style)}로 다시 만들지 못했어요`, getDietApiErrorMessage(error));
+    } finally {
+      if (isMountedRef.current && requestId === weeklyRequestRef.current) setWeeklyLoading(false);
+    }
+  };
+
   const saveMenuStyle = async (style: Exclude<MenuStylePreference, null>) => {
+    const before = menuStyle;
     setStyleSheet({ open: true, saving: true, error: '' });
     try {
       const response = await saveDietPreferences(style);
       if (!isMountedRef.current) return;
       setMenuStyle(response.preferences?.menu_style_preference ?? style);
       setStyleSheet({ open: false, saving: false, error: '' });
+      const plan = weeklyPlan;
+      if (plan && before !== style) {
+        Alert.alert(`이번 주 식단도 ${menuStyleLabel(style)}로 다시 받을까요?`, '지금 이번 주 식단은 새 식단으로 바뀌어요. 다음 주부터는 고른 방식으로 만들어져요.', [
+          { style: 'cancel', text: '다음 주부터' },
+          { onPress: () => void remakeWeek(plan, style), text: '다시 받기' },
+        ]);
+      }
     } catch (error) {
       if (isMountedRef.current) setStyleSheet({ open: true, saving: false, error: getDietApiErrorMessage(error) });
     }

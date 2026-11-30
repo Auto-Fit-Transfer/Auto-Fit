@@ -137,7 +137,8 @@ export default function RunningCourseScreen() {
         {course.description ? <Text style={s.body}>{course.description}</Text> : null}
         <View style={s.stage}>
           {path.length >= 2 ? <RoutePicture label={`${nameOf(course)} 경로`} points={path} style={s.map} /> : null}
-          <View style={s.tags}>
+          {/* on the map's corner; with no map they take their own row (11/30 iPhone: they lay over the numbers) */}
+          <View style={path.length >= 2 ? s.tags : s.tagsRow}>
             <Text style={s.tag}>{saved ? '저장한 코스' : sourceOf(course) === 'auto_generated' ? '앱이 만든 코스' : '공식 코스'}</Text>
             {course.region ? <Text style={s.tag}>{course.region}</Text> : null}
           </View>
@@ -180,6 +181,7 @@ function createSStyles({ colors }: AppTheme) {
     stage: { ...a.card, overflow: 'hidden' },
     map: { borderBottomColor: colors.ink, borderBottomWidth: 2, height: 220 },
     tags: { flexDirection: 'row', gap: 6, left: 10, position: 'absolute', top: 10 },
+    tagsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingHorizontal: 12, paddingTop: 12 },
     tag: {
       ...a.p12,
       backgroundColor: colors.surface,

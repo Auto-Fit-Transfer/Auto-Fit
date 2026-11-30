@@ -33,6 +33,8 @@ export function getBottomNavigationVisualHeight(windowHeight: number) {
   );
 }
 
+const TAB_REST = '#D3D2EA';
+
 const tabMeta = {
   home: { label: '홈', Icon: HouseIcon, ActiveIcon: HouseActiveIcon },
   diet: { label: '식단', Icon: ForkKnifeIcon, ActiveIcon: ForkKnifeActiveIcon },
@@ -63,7 +65,9 @@ export function BottomNavigation({
   onNavigationLayout,
 }: BottomNavigationProps) {
   const insets = useSafeAreaInsets();
-  const { colors, easyMode } = useAppTheme();
+  const { colors, easyMode, isDark } = useAppTheme();
+  // the open tab's violet pill takes the dark ink; the others sit on the dark bar, so they are light (11/30 iPhone: they were ink on ink)
+  const restColor = isDark ? colors.onPrimary : TAB_REST;
   const styles = useThemedStyles(createStyles);
   const { height: windowHeight } = useWindowDimensions();
   const navigationRef = useRef<View>(null);
@@ -137,10 +141,10 @@ export function BottomNavigation({
                 pressed && styles.pressed,
               ]}
             >
-              <Icon color={colors.onPrimary} height={iconSize} width={iconSize} />
+              <Icon color={isFocused ? colors.onPrimary : restColor} height={iconSize} width={iconSize} />
               <Text
                 style={[
-                  isFocused ? styles.labelActive : styles.label,
+                  isFocused ? styles.labelActive : [styles.label, { color: restColor }],
                   easyMode && styles.labelEasy,
                 ]}
               >
