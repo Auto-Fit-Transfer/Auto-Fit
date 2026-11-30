@@ -196,7 +196,7 @@ function createSStyles({ colors }: AppTheme) {
     metrics: { flexDirection: 'row', paddingVertical: 12 },
     metric: { alignItems: 'center', flex: 1, gap: 2, minWidth: 0 },
     metricNext: { borderLeftColor: colors.track, borderLeftWidth: 2 },
-    metricValue: { color: colors.ink, fontFamily: fontFamilies.galmuri11Bold, fontSize: 22, lineHeight: 28 },
+    metricValue: { color: colors.ink, fontFamily: fontFamilies.galmuri11Bold, fontSize: 24, lineHeight: 31 },
     notice: { backgroundColor: colors.surface, borderColor: colors.ink, borderRadius: 12, borderWidth: 2, padding: 12 },
     checkRow: { alignItems: 'center', flexDirection: 'row', gap: 10 },
     tick: a.tick,

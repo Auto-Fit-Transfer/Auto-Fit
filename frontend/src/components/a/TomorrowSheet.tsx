@@ -208,7 +208,7 @@ function createStyles({ colors }: AppTheme) {
     slot: { ...a.p12, color: colors.textSecondary, width: 30 },
     tag: { ...a.p12, backgroundColor: colors.primaryLight, borderColor: colors.ink, borderRadius: 8, borderWidth: 2, color: colors.ink, overflow: 'hidden', paddingHorizontal: 5 },
     kcal: { ...a.p12, color: colors.ink, minWidth: 44, textAlign: 'right' },
-    total: { color: colors.ink, fontFamily: fontFamilies.galmuri11Bold, fontSize: 22, lineHeight: 26 },
+    total: { color: colors.ink, fontFamily: fontFamilies.galmuri11Bold, fontSize: 24, lineHeight: 28 },
     duo: { flexDirection: 'row', gap: 10 },
     go: { ...a.go, height: 52 },
     ghost: a.goGhost,

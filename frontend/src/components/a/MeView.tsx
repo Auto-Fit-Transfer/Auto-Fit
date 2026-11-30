@@ -148,7 +148,7 @@ function createStyles({ colors }: AppTheme) {
     avatar: { alignItems: 'center', backgroundColor: colors.primaryLight, borderColor: colors.ink, borderRadius: 16, borderWidth: 2, height: 64, justifyContent: 'center', overflow: 'hidden', width: 64 },
     photo: { height: '100%', width: '100%' },
     idCopy: { flex: 1, gap: 3, minWidth: 0 },
-    name: { color: colors.ink, fontFamily: fontFamilies.galmuri11Bold, fontSize: 22, lineHeight: 26 },
+    name: { color: colors.ink, fontFamily: fontFamilies.galmuri11Bold, fontSize: 24, lineHeight: 28 },
     level: { alignItems: 'center', alignSelf: 'flex-start', flexDirection: 'row', gap: 6 },
     levelText: { ...a.p12, color: colors.primaryText },
     stars: { fontSize: 12, lineHeight: 15 },

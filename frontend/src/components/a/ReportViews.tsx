@@ -539,7 +539,7 @@ function createStyles({ colors }: AppTheme) {
     ink: { color: colors.ink },
     mute: { color: colors.textSecondary },
     onText: { color: colors.onPrimary },
-    title: { color: colors.ink, fontFamily: fontFamilies.galmuri11Bold, fontSize: 22, lineHeight: 26 },
+    title: { color: colors.ink, fontFamily: fontFamilies.galmuri11Bold, fontSize: 24, lineHeight: 28 },
     huge: { color: colors.ink, fontFamily: fontFamilies.galmuri11Bold, fontSize: 36, lineHeight: 42 },
     eyebrow: { ...a.p12, color: colors.primaryText },
     dim: { opacity: 0.7 },

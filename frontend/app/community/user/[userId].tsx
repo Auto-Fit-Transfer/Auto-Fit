@@ -349,7 +349,7 @@ function createStyles({ colors }: AppTheme) {
     bio: { ...a.p15, color: colors.textBody },
     stats: { flex: 1, flexDirection: 'row', justifyContent: 'space-around' },
     stat: { alignItems: 'center', minWidth: 56, paddingVertical: 4 },
-    statValue: { color: colors.ink, fontFamily: fontFamilies.galmuri11Bold, fontSize: 22, lineHeight: 26 },
+    statValue: { color: colors.ink, fontFamily: fontFamilies.galmuri11Bold, fontSize: 24, lineHeight: 28 },
     statLabel: a.note,
     nameRow: { alignItems: 'center', flexDirection: 'row', gap: 8 },
     name: { color: colors.ink, flexShrink: 1, fontFamily: fontFamilies.galmuri11Bold, fontSize: 24, lineHeight: 28 },

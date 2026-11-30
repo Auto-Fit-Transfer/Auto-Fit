@@ -257,6 +257,6 @@ function createStyles({ colors }: AppTheme) {
     buttonDisabled: { backgroundColor: colors.surfaceMuted },
     buttonLabelDisabled: { color: colors.textDisabled },
     buttonPressed: { boxShadow: `0 0 0 ${colors.ink}`, transform: [{ translateY: 4 }] },
-    buttonLabel: { color: colors.onPrimary, fontFamily: fontFamilies.galmuri11Bold, fontSize: 22, lineHeight: 26 },
+    buttonLabel: { color: colors.onPrimary, fontFamily: fontFamilies.galmuri11Bold, fontSize: 24, lineHeight: 28 },
   } as const;
 }

@@ -277,7 +277,7 @@ function createStyles({ colors }: AppTheme) {
     // my goal, and what is suggested for it
     plan: { gap: 6, padding: 16 },
     rule: { backgroundColor: colors.track, height: 2, marginVertical: 8 },
-    title: { color: colors.ink, fontFamily: fontFamilies.galmuri11Bold, fontSize: 22, lineHeight: 26 },
+    title: { color: colors.ink, fontFamily: fontFamilies.galmuri11Bold, fontSize: 24, lineHeight: 28 },
     tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
     tag: { ...a.p12, backgroundColor: colors.primaryLight, borderRadius: 6, color: colors.ink, overflow: 'hidden', paddingHorizontal: 8, paddingVertical: 2 },
 

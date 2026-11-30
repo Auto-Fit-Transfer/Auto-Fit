@@ -142,7 +142,7 @@ function createSStyles({ colors }: AppTheme) {
     row: { alignItems: 'center', flexDirection: 'row', gap: 10, justifyContent: 'space-between' },
     flex: { flex: 1 },
     sectionTitle: { ...a.p15, color: colors.ink },
-    current: { color: colors.ink, fontFamily: fontFamilies.galmuri11Bold, fontSize: 22, lineHeight: 26 },
+    current: { color: colors.ink, fontFamily: fontFamilies.galmuri11Bold, fontSize: 24, lineHeight: 28 },
     currentTarget: { ...a.p12, color: colors.textSecondary },
     // the bar of A's tier road: dark outline, violet fill
     track: { backgroundColor: colors.track, borderColor: colors.ink, borderRadius: 99, borderWidth: 2, height: 16, overflow: 'hidden' },

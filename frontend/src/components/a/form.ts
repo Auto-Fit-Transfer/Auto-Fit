@@ -63,7 +63,7 @@ export function aForm(colors: AppTheme['colors']) {
     goGhost: { backgroundColor: colors.surface },
     goPressed: { boxShadow: `0 0 0 ${colors.ink}`, transform: [{ translateY: 4 }] },
     goOff: { backgroundColor: colors.surfaceMuted },
-    goText: { color: colors.onPrimary, fontFamily: fontFamilies.galmuri11Bold, fontSize: 22, lineHeight: 26 },
+    goText: { color: colors.onPrimary, fontFamily: fontFamilies.galmuri11Bold, fontSize: 24, lineHeight: 28 },
     reward: {
       ...p12,
       backgroundColor: colors.gold,

@@ -232,7 +232,7 @@ function createSStyles({ colors }: AppTheme) {
     accordionBody: { gap: 12, paddingTop: 14 },
     macroRow: { borderTopColor: colors.track, borderTopWidth: 2, flexDirection: 'row', paddingTop: 12 },
     macro: { alignItems: 'center', flex: 1, gap: 2 },
-    macroValue: { color: colors.ink, fontFamily: fontFamilies.galmuri11Bold, fontSize: 22, lineHeight: 26 },
+    macroValue: { color: colors.ink, fontFamily: fontFamilies.galmuri11Bold, fontSize: 24, lineHeight: 28 },
     sectionHead: { alignItems: 'center', flexDirection: 'row', gap: 8, justifyContent: 'space-between', marginTop: 8 },
     sectionTitle: { ...a.p15, color: colors.ink },
     count: a.note,

@@ -279,7 +279,7 @@ function createStyles({ colors }: AppTheme) {
     sums: { borderTopColor: colors.track, borderTopWidth: 2, flexDirection: 'row', marginTop: 14, paddingTop: 12 },
     sum: { alignItems: 'center', flex: 1, gap: 2 },
     sumLine: { borderLeftColor: colors.track, borderLeftWidth: 2 },
-    sumValue: { color: colors.ink, fontFamily: fontFamilies.galmuri11Bold, fontSize: 22, lineHeight: 26 },
+    sumValue: { color: colors.ink, fontFamily: fontFamilies.galmuri11Bold, fontSize: 24, lineHeight: 28 },
 
     head: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between', marginTop: 4, paddingHorizontal: 2 },
     list: { paddingVertical: 2 },
