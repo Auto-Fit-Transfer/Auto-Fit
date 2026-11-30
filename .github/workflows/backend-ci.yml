@@ -17,8 +17,16 @@ jobs:
           python-version: "3.14"
           cache: pip
           cache-dependency-path: backend/requirements.txt
-      - run: python -m pip install -r backend/requirements.txt pytest
-      - run: python -m pytest -q backend/tests
+      - run: python -m pip install -r backend/requirements.txt pytest 'psycopg[binary]==3.3.2'
+      - name: Run backend tests with process-isolated chat workers
+        run: |
+          if ! test -x "$(pg_config --bindir)/initdb"; then
+            sudo apt-get update
+            sudo apt-get install -y postgresql libpq-dev
+          fi
+          pg_bin="$(pg_config --bindir)"
+          test -x "$pg_bin/initdb"
+          AUTOFIT_TEST_PG_BIN="$pg_bin" python -m pytest -q backend/tests
         env:
           PYTHONPATH: .
 

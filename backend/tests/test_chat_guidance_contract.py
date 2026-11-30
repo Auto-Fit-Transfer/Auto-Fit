@@ -65,7 +65,8 @@ def test_general_preview_two_messages_and_replay_with_pending_action(client, mon
     assert replay.status_code == 200 and replay.json()["is_replay"]
     assert len(saved) == 2
     assert questions == [first, first, "[비공개] 면접 준비 방법"]
-    assert [call.args[0] for call in quota.check.await_args_list].count("answers") == 3
+    # Saved messages charge in the claim RPC. Only preview charges via this adapter.
+    assert [call.args[0] for call in quota.check.await_args_list].count("answers") == 1
     assert "010-1234-5678" not in caplog.text and "QA@example.test" not in caplog.text
 
 
@@ -178,45 +179,6 @@ def test_meal_change_uses_existing_confirmation_screen(client, monkeypatch):
     answer = response.json()["assistant_message"]
     assert answer["evidence"][0]["route"] == "/diet/weekly"
     assert "다시 추천" in answer["content"] and "action" not in answer
-
-
-def test_concurrent_duplicate_spends_one_model_call(client, monkeypatch):
-    saved_exchanges(monkeypatch)
-    entered = asyncio.Event()
-    release = asyncio.Event()
-    both_arrived = asyncio.Event()
-    request_count = 0
-
-    class Quota:
-        async def check(self, bucket):
-            nonlocal request_count
-            if bucket == "requests":
-                request_count += 1
-                if request_count == 2:
-                    both_arrived.set()
-    main.app.dependency_overrides[main.get_chat_limiter] = Quota
-
-    async def model(*args, **kwargs):
-        entered.set()
-        await release.wait()
-        return "모의 답변"
-
-    request_model = AsyncMock(side_effect=model)
-    monkeypatch.setattr(chat_answers, "general_information", request_model)
-
-    async def submit():
-        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=main.app), base_url="http://testserver") as api:
-            path = f"/api/chats/{CHAT}/messages"
-            body = {"content": "안녕", "client_message_id": str(uuid4())}
-            first = asyncio.create_task(api.post(path, json=body))
-            await asyncio.wait_for(entered.wait(), 3)
-            second = asyncio.create_task(api.post(path, json=body))
-            await asyncio.wait_for(both_arrived.wait(), 3)
-            release.set()
-            responses = await asyncio.gather(first, second)
-            assert sorted(r.status_code for r in responses) == [200, 201]
-    asyncio.run(submit())
-    request_model.assert_awaited_once()
 
 
 def test_running_advice_preserves_read_only_action(client, monkeypatch):

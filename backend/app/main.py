@@ -13,7 +13,6 @@ from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal, ROUND_HALF_UP
 from math import ceil
 from typing import Annotated, Any, Literal
-from weakref import WeakValueDictionary
 from uuid import UUID, uuid4
 from zoneinfo import ZoneInfo
 
@@ -129,9 +128,6 @@ from backend.app.security import (
 KST = ZoneInfo("Asia/Seoul")
 logger = logging.getLogger("uvicorn.error")
 CHAT_REQUEST_TIMEOUT_SECONDS = 70
-# Serialize overlapping requests with the same DB idempotency key in this API
-# process, so the second request can replay before spending another AI call.
-CHAT_MESSAGE_LOCKS: WeakValueDictionary[tuple[str, UUID], asyncio.Lock] = WeakValueDictionary()
 EXERCISE_ANALYSIS_LOCKS: dict[tuple[str, str], asyncio.Lock] = defaultdict(asyncio.Lock)
 DIET_GENERATION_LOCKS: dict[tuple[str, date], asyncio.Lock] = defaultdict(asyncio.Lock)
 DUMMY_FOOD_NAME_PREFIX = re.compile(r"^\[DUMMY[^\]]*\]\s*", re.IGNORECASE)
@@ -5613,11 +5609,9 @@ async def send_chat_message(
     session_state = None
     pending_payload = None
     try:
-        lock = CHAT_MESSAGE_LOCKS.setdefault((store.user_id, body.client_message_id), asyncio.Lock())
-        async with asyncio.timeout(CHAT_REQUEST_TIMEOUT_SECONDS), lock:
+        async with asyncio.timeout(CHAT_REQUEST_TIMEOUT_SECONDS):
             result = await store.exchange(chat_id, body.client_message_id, body.content)
             if result is None:
-                await limiter.check("answers")
                 async def load_catalog():
                     return await load_exercise_types(store.url, store.headers)
 

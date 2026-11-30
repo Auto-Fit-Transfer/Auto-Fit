@@ -73,7 +73,7 @@ def test_all_chat_routes_block_before_work(path,method,body):
 
 
 @pytest.mark.parametrize('replay',[True,False])
-def test_completed_replay_skips_answer_quota(monkeypatch,replay):
+def test_saved_chat_leaves_answer_quota_to_claim_rpc(monkeypatch,replay):
     from fastapi.testclient import TestClient
     from backend.app import main
     from backend.app.chat_storage import ChatStore
@@ -94,5 +94,5 @@ def test_completed_replay_skips_answer_quota(monkeypatch,replay):
     try:
         r=TestClient(main.app).post('/api/chats/00000000-0000-4000-8000-000000000001/messages',json={'content':'hi','client_message_id':'00000000-0000-4000-8000-000000000002'})
         assert r.status_code==(200 if replay else 201)
-        assert calls==(['requests'] if replay else ['requests','answers'])
+        assert calls == ['requests']
     finally:main.app.dependency_overrides.clear()

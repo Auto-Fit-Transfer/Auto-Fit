@@ -1,9 +1,10 @@
 """Service-role persistence with explicit ownership and opaque keyset cursors."""
 
+import asyncio
 import base64
 import json
 from datetime import datetime
-from uuid import UUID
+from uuid import UUID, uuid4
 
 import httpx
 from fastapi import HTTPException
@@ -35,6 +36,16 @@ def project(row, fields):
     return {key: row.get(key) for key in fields.split(",")}
 
 
+def rate_limited(retry_after):
+    if type(retry_after) is not int or not 0 <= retry_after <= 60:
+        fail("DATA_SOURCE_ERROR")
+    retry = max(1, retry_after)
+    raise HTTPException(429, detail={
+        "code": "RATE_LIMITED", "message": "잠시 후 다시 시도해 주세요.",
+        "fields": None, "retry_after": retry,
+    }, headers={"Retry-After": str(retry)})
+
+
 def encode_cursor(row, time_key, id_key, scope):
     data = [scope, row[time_key], row[id_key]]
     return base64.urlsafe_b64encode(json.dumps(data).encode()).decode()
@@ -62,6 +73,9 @@ def cursor_filter(cursor, time_key, id_key, scope):
 class ChatStore:
     def __init__(self, url, headers, user_id):
         self.url, self.headers, self.user_id = url, headers, user_id
+        # FastAPI creates this store for each incoming request. Clients never
+        # provide the token that authorizes writing the generated answer.
+        self._claim_token = str(uuid4())
 
     async def request(self, method, path, *, params=None, body=None):
         try:
@@ -81,14 +95,9 @@ class ChatStore:
                     fail(code, 404 if code == "CHAT_NOT_FOUND" else 409)
                 fail("DATA_SOURCE_ERROR")
             payload = response.json()
-            if path.startswith("rpc/"):
-                if payload is not None and (
-                    not isinstance(payload, dict)
-                    or not isinstance(payload.get("is_replay"), bool)
-                    or any(not isinstance(payload.get(key), dict) for key in ("chat", "user_message", "assistant_message"))
-                ):
-                    fail("DATA_SOURCE_ERROR")
-            elif not isinstance(payload, list) or any(not isinstance(row, dict) for row in payload):
+            if not path.startswith("rpc/") and (
+                not isinstance(payload, list) or any(not isinstance(row, dict) for row in payload)
+            ):
                 fail("DATA_SOURCE_ERROR")
             return payload
         except (httpx.HTTPError, ValueError):
@@ -152,31 +161,46 @@ class ChatStore:
         })
         return bool(rows)
 
-    async def exchange(self, chat_id, client_message_id, content, answer=None):
-        result = await self.request("POST", "rpc/save_chat_exchange", body={
+    async def exchange(self, chat_id, client_message_id, content, answer=None, *, pending_payload=None):
+        """Claim work and quota, wait for a replay, or commit the owner's result."""
+        body = {
             "p_user_id": self.user_id, "p_chat_id": str(chat_id),
             "p_client_message_id": str(client_message_id), "p_content": content, "p_answer": answer,
-        })
-        if result is None:
-            return None
-        return self._project_exchange(result)
+            "p_claim_token": self._claim_token, "p_pending_payload": pending_payload,
+        }
+        delay = 0.25
+        while True:
+            result = await self.request("POST", "rpc/process_chat_exchange", body=body)
+            if not isinstance(result, dict):
+                fail("DATA_SOURCE_ERROR")
+            state = result.get("state")
+            if state == "completed":
+                return self._project_exchange(result.get("exchange"))
+            if answer is not None:
+                fail("DATA_SOURCE_ERROR")
+            if state == "claimed":
+                return None
+            if state == "rate_limited":
+                quota = result.get("quota")
+                if not isinstance(quota, dict) or quota.get("allowed") is not False:
+                    fail("DATA_SOURCE_ERROR")
+                rate_limited(quota.get("retry_after"))
+            if state != "pending":
+                fail("DATA_SOURCE_ERROR")
+            # The enclosing chat request timeout bounds all polling.
+            await asyncio.sleep(delay)
+            delay = min(2, delay * 2)
 
     async def exchange_proposal(
         self, chat_id, client_message_id, content, answer, pending_payload,
     ):
-        result = await self.request("POST", "rpc/save_exercise_chat_proposal", body={
-            "p_user_id": self.user_id,
-            "p_chat_id": str(chat_id),
-            "p_client_message_id": str(client_message_id),
-            "p_content": content,
-            "p_answer": answer,
-            "p_pending_id": answer["pending_action_id"],
-            "p_payload": pending_payload,
-        })
-        return self._project_exchange(result)
+        return await self.exchange(chat_id, client_message_id, content, answer, pending_payload=pending_payload)
 
     @staticmethod
     def _project_exchange(result):
+        if (not isinstance(result, dict) or not isinstance(result.get("is_replay"), bool)
+                or any(not isinstance(result.get(k), dict) for k in ("chat", "user_message", "assistant_message"))):
+            fail("DATA_SOURCE_ERROR")
         return {"is_replay": result["is_replay"], "chat": project(result["chat"], CHAT_FIELDS),
                 "user_message": project(result["user_message"], MESSAGE_FIELDS),
                 "assistant_message": project(result["assistant_message"], MESSAGE_FIELDS)}

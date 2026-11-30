@@ -180,3 +180,18 @@ def test_rpc_errors(monkeypatch, code, status):
 def test_chat_auth(client):
     del main.app.dependency_overrides[main.get_current_user]
     assert client.post("/api/chats", json={}).status_code == 401
+
+
+@pytest.mark.parametrize("payload,status", [
+    ({"state": "rate_limited", "quota": {"allowed": False, "retry_after": 12}}, 429),
+    ({"state": "rate_limited", "quota": {"retry_after": "12"}}, 502),
+    ({"state": "completed", "exchange": {}}, 502),
+    ({"state": "unknown"}, 502),
+])
+def test_claim_rpc_preserves_public_errors(monkeypatch, payload, status):
+    monkeypatch.setattr(ChatStore, "request", AsyncMock(return_value=payload))
+    with pytest.raises(HTTPException) as exc:
+        asyncio.run(ChatStore("url", {}, "owner").exchange(CHAT, REQUEST, "일반 질문"))
+    assert exc.value.status_code == status
+    if status == 429:
+        assert exc.value.headers["Retry-After"] == "12" and exc.value.detail["code"] == "RATE_LIMITED"

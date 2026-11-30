@@ -1,7 +1,6 @@
 """Shared rolling-window quota. Authenticated user identity comes from FastAPI."""
 import httpx
-from fastapi import HTTPException
-from backend.app.chat_storage import fail
+from backend.app.chat_storage import fail, rate_limited
 from backend.app.http_client import client_scope
 
 
@@ -29,8 +28,4 @@ class ChatRateLimiter:
         except (httpx.HTTPError, ValueError):
             fail("DATA_SOURCE_ERROR")
         if not result["allowed"]:
-            retry = max(1, result["retry_after"])
-            raise HTTPException(429, detail={
-                "code": "RATE_LIMITED", "message": "잠시 후 다시 시도해 주세요.",
-                "fields": None, "retry_after": retry,
-            }, headers={"Retry-After": str(retry)})
+            rate_limited(result["retry_after"])
