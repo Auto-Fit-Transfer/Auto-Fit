@@ -2,13 +2,13 @@ import { useCallback, useState } from 'react';
 import { useFocusEffect, useRouter } from 'expo-router';
 import * as Location from 'expo-location';
 import { Pressable } from 'react-native';
-import { getActiveRunningSession, getRunningApiErrorMessage, getRunningRecommendations, getSavedRunningCourses, startFreeRun, type RunningCourse, type RunningDistanceOption, type RunningSavedCourse, type RunningSession } from '@/src/api/running';
+import { getActiveRunningSession, getRunningApiErrorMessage, getRunningCourseDetail, getRunningRecommendations, getSavedRunningCourses, startFreeRun, type RunningCourse, type RunningDistanceOption, type RunningSavedCourse, type RunningSession } from '@/src/api/running';
 import { aForm } from '@/src/components/a/form';
 import { RunSetup, type RunCondition, type RunIntensity } from '@/src/components/a/RunParts';
 import { RunReadyView, type RunTab } from '@/src/components/a/RunReadyView';
 import { AppBottomSheet, Text } from '@/src/components/common';
 import { runClock, runKm } from '@/src/features/a/runFormat';
-import { courseDifficultyLabel, hasRenderablePath } from '@/src/features/running/courseRoute';
+import { courseDifficultyLabel, courseNeverDrawable, hasRenderablePath } from '@/src/features/running/courseRoute';
 import { useThemedStyles, type AppTheme } from '@/src/theme';
 
 const distanceOptions: RunningDistanceOption[] = ['3km', '5km', '10km'];
@@ -51,8 +51,19 @@ export default function RunningRecommendations() {
     setMessage('');
     try {
       const result = await getRunningRecommendations(region.trim(), distance);
-      // The list carries no route coordinates; the course screen geocodes the ends and draws the route.
-      const found = result.courses ?? [];
+      // The list carries no route coordinates, so each course is read once to leave out the ones that can't be drawn
+      // (they could be neither kept nor run). A course whose details fail to load stays: its screen says why.
+      const listed = result.courses ?? [];
+      const drawable = await Promise.all(listed.map(async (course) => {
+        if (!course.course_id) return true;
+        try {
+          const detail = await getRunningCourseDetail(course.course_id);
+          return !courseNeverDrawable(detail.course ?? detail);
+        } catch {
+          return true;
+        }
+      }));
+      const found = listed.filter((_, index) => drawable[index]);
       setCourses(found);
       if (!found.length) setMessage('이 조건에 맞는 공식 코스가 없어요. 시·구 이름이나 다른 거리로 찾아보세요.');
     } catch (cause) {

@@ -17,6 +17,7 @@ import BackIcon from '@/assets/icons/common/chevrons/Left.svg';
 
 import { AppTextField, type AppTextFieldProps, Text } from '@/src/components/common';
 import { fontFamilies, useAppTheme, useThemedStyles, type AppTheme } from '@/src/theme';
+import { WIDE } from '@/src/components/a/wide';
 
 type AuthPageProps = {
   mode: 'login' | 'signup' | 'password';
@@ -204,7 +205,8 @@ export function AuthButton({
 function createStyles({ colors }: AppTheme) {
   const a = aForm(colors);
   return {
-    root: { alignSelf: 'center', backgroundColor: colors.background, flex: 1, maxWidth: 412, width: '100%' },
+    // 412 keeps a phone's width on the web and tablets; a phone itself uses its whole width (a 440-wide iPhone showed bands at the sides)
+    root: { alignSelf: 'center', backgroundColor: colors.background, flex: 1, maxWidth: WIDE ? 412 : undefined, width: '100%' },
     ai: { alignItems: 'center', backgroundColor: colors.aiCard, borderRadius: 28, flexDirection: 'row', gap: 12, marginBottom: 14, padding: 20 },
     aiCopy: { flex: 1, minWidth: 0 },
     aiName: { color: colors.aiHello, fontFamily: fontFamilies.pretendardBold, fontSize: 13, lineHeight: 18 },

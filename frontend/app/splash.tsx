@@ -8,6 +8,7 @@ import { getPostLoginDestination } from '@/src/features/auth/postLoginDestinatio
 import { startDestination } from '@/src/features/auth/startDestination';
 import { getSupabaseClient } from '@/src/lib/supabase';
 import { useAppTheme, useThemedStyles, type AppTheme } from '@/src/theme';
+import { WIDE } from '@/src/components/a/wide';
 
 const splashDuration = 3000;
 
@@ -46,7 +47,7 @@ function createStyles({ colors }: AppTheme) {
       backgroundColor: colors.surface,
       flex: 1,
       justifyContent: 'center',
-      maxWidth: 412,
+      maxWidth: WIDE ? 412 : undefined,
       width: '100%',
     },
   } as const;
