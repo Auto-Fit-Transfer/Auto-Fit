@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Alert, Keyboard, Pressable, View } from 'react-native';
 import { saveExerciseGoal, type ExerciseGoalInput } from '@/src/api/exercise';
+import { saveActiveHealthGoal, type HealthGoalInput } from '@/src/api/userSettings';
 import {
   completeOnboarding,
   getSignupApiErrorMessage,
@@ -30,6 +31,16 @@ const activeGoalType: Partial<Record<SignupExerciseGoal, ExerciseGoalInput['goal
   'muscle-gain': 'muscle_gain',
   stamina: 'endurance',
   conditioning: 'rehabilitation',
+};
+
+// The goal asked here is also the health goal that 내 정보 > 건강 목표 shows and the diet and analysis read
+// (11/30 iPhone: a new account's 건강 목표 said "아직 설정한 목표가 없어요" after the goal was picked at sign-up).
+const healthGoal = (goal: SignupExerciseGoal, custom: string): HealthGoalInput => {
+  if (goal === 'fat-loss') return { goal_type: 'fat_loss', goal_text: null };
+  if (goal === 'muscle-gain') return { goal_type: 'muscle_gain', goal_text: null };
+  if (goal === 'stamina') return { goal_type: 'fitness', goal_text: null };
+  if (goal === 'conditioning') return { goal_type: 'other', goal_text: '컨디셔닝 · 기능 회복' };
+  return { goal_type: 'other', goal_text: custom.trim() || null };
 };
 
 const goalNames: Partial<Record<SignupExerciseGoal, string>> = {
@@ -122,6 +133,9 @@ export default function SignUpStep5Screen() {
         draft.exerciseGoal === 'custom' ? draft.customGoal.trim() : null,
       );
       if (showWeight && weight !== null) await saveTargetWeight(weight);
+      const goal = healthGoal(draft.exerciseGoal, draft.customGoal);
+      // not a reason to stop sign-up: it can be set again in 내 정보
+      if (goal.goal_type !== 'other' || goal.goal_text) await saveActiveHealthGoal(goal).catch(() => undefined);
       const supportedGoal = activeGoalType[draft.exerciseGoal];
       if (supportedGoal && !skipGoal)
         await saveExerciseGoal({
