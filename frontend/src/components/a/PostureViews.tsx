@@ -71,7 +71,12 @@ export function PostureShootView({
   const insets = useSafeAreaInsets();
   return (
     <View style={[styles.root, styles.shoot, { paddingBottom: Math.max(12, insets.bottom), paddingTop: insets.top + 16 }]}>
-      <KindsBar kinds={kinds} onBack={onBack} title="자세 분석" />
+      <KindsBar
+        headline={exercises?.[selected] ? [[{ text: '오늘은' }], [{ text: `${exercises[selected]} ` }, { text: `${total}초`, mark: true }]] : undefined}
+        kinds={kinds}
+        onBack={onBack}
+        title="자세 분석"
+      />
       {exercises && exercises.length > 0 ? (
         <View style={styles.chips}>
           {exercises.map((name, index) => (

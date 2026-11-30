@@ -1,8 +1,9 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { ActivityIndicator, Image, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import DownIcon from '@/assets/icons/common/chevrons/Down.svg';
+import UpIcon from '@/assets/icons/common/chevrons/Up.svg';
 import CaretRightIcon from '@/assets/icons/ui/caret-right.svg';
 import { ChatCharacterAvatar } from '@/src/components/chat/ChatCharacterAvatar';
 import { Text } from '@/src/components/common';
@@ -31,12 +32,19 @@ export interface ExerciseViewProps {
   // As the home (11/26): who set it and when, above the headline; the why and the three answers in the
   // black card (the main button is 이대로, the links are the other two); the moves with their pictures.
   by: { characterId: ChatCharacterId; text: string };
+  // the design's "오늘 컨디션은 어때요?": picking another feel makes the routine again with the same time and place
+  feel?: { options: string[]; value: string; busy: string | null; onPick: (feel: string) => void } | null;
+  // false keeps every move closed at first (the sample page, whose demos are grey stand-ins)
+  openFirst?: boolean;
 }
 
-export function ExerciseView({ headline, kind, line, error, card, more, headerRight, by }: ExerciseViewProps) {
+export function ExerciseView({ headline, kind, line, error, card, more, headerRight, by, feel, openFirst = true }: ExerciseViewProps) {
   const { colors } = useAppTheme();
   const styles = useThemedStyles(createStyles);
   const insets = useSafeAreaInsets();
+  // as the design, the first move stands open with its demo; a tap opens another
+  const [openKey, setOpenKey] = useState<string | null>(null);
+  const open = openKey ?? (openFirst ? card.moves.find((move) => move.picture)?.key ?? null : null);
 
   return (
     <View style={styles.root}>
@@ -99,6 +107,28 @@ export function ExerciseView({ headline, kind, line, error, card, more, headerRi
                 ))}
               </View>
             </View>
+            {feel ? (
+              <View style={styles.feel}>
+                <Text style={styles.feelAsk}>오늘 컨디션은 어때요?</Text>
+                <View accessibilityRole="radiogroup" style={styles.feelRow}>
+                  {feel.options.map((option) => {
+                    const on = (feel.busy ?? feel.value) === option;
+                    return (
+                      <Pressable
+                        accessibilityRole="radio"
+                        accessibilityState={{ busy: feel.busy === option, checked: on, disabled: Boolean(feel.busy) }}
+                        disabled={Boolean(feel.busy)}
+                        key={option}
+                        onPress={() => feel.onPick(option)}
+                        style={[styles.feelChip, on && styles.feelOn]}
+                      >
+                        {feel.busy === option ? <ActivityIndicator color={colors.onPrimary} size="small" /> : <Text style={[styles.feelText, on && styles.feelOnText]}>{option}</Text>}
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              </View>
+            ) : null}
             {card.moves.length > 0 ? (
               <View style={styles.card}>
                 <View style={styles.factRow}>
@@ -111,12 +141,26 @@ export function ExerciseView({ headline, kind, line, error, card, more, headerRi
                 </View>
                 <View>
                   {card.moves.map((move) => (
-                    <View key={move.key} style={styles.move}>
-                      <View style={styles.thumb}>
-                        {move.picture ? <Image accessibilityLabel={`${move.name} 시범`} resizeMode="contain" source={{ uri: move.picture }} style={styles.thumbImage} /> : null}
-                      </View>
-                      <Text style={styles.moveName}>{move.name}</Text>
-                      <Text style={styles.moveDetail}>{move.detail}</Text>
+                    <View key={move.key} style={styles.moveWrap}>
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityState={{ expanded: open === move.key }}
+                        disabled={!move.picture}
+                        onPress={() => setOpenKey(open === move.key ? '' : move.key)}
+                        style={styles.move}
+                      >
+                        {open === move.key ? null : (
+                          <View style={styles.thumb}>
+                            {move.picture ? <Image accessibilityLabel={`${move.name} 시범`} resizeMode="contain" source={{ uri: move.picture }} style={styles.thumbImage} /> : null}
+                          </View>
+                        )}
+                        <Text style={styles.moveName}>{move.name}</Text>
+                        <Text style={styles.moveDetail}>{move.detail}</Text>
+                        {move.picture ? (open === move.key ? <UpIcon color={colors.textSecondary} height={16} width={16} /> : <DownIcon color={colors.textSecondary} height={16} width={16} />) : null}
+                      </Pressable>
+                      {open === move.key && move.picture ? (
+                        <Image accessibilityLabel={`${move.name} 시범`} resizeMode="contain" source={{ uri: move.picture }} style={styles.demo} />
+                      ) : null}
                     </View>
                   ))}
                 </View>
@@ -208,10 +252,18 @@ function createStyles({ colors }: AppTheme) {
       paddingHorizontal: 14,
     },
     miniText: { color: colors.textPrimary, fontFamily: fontFamilies.pretendardBold, fontSize: 12, lineHeight: 17 },
+    feel: { gap: 8 },
+    feelAsk: { color: colors.textSecondary, fontSize: 14, lineHeight: 20, paddingLeft: 4 },
+    feelRow: { backgroundColor: colors.surface, borderRadius: 999, flexDirection: 'row', gap: 4, padding: 4 },
+    feelChip: { alignItems: 'center', borderRadius: 999, flex: 1, height: 44, justifyContent: 'center' },
+    feelOn: { backgroundColor: colors.primary },
+    feelText: { color: colors.textSecondary, fontFamily: fontFamilies.pretendardBold, fontSize: 14, lineHeight: 19 },
+    feelOnText: { color: colors.onPrimary },
+    moveWrap: { borderTopColor: colors.border, borderTopWidth: 1 },
+    // the demo GIFs have white baked in
+    demo: { backgroundColor: '#FFFFFF', borderRadius: 16, height: 190, marginBottom: 12, width: '100%' },
     move: {
       alignItems: 'center',
-      borderTopColor: colors.border,
-      borderTopWidth: 1,
       flexDirection: 'row',
       gap: 12,
       justifyContent: 'space-between',

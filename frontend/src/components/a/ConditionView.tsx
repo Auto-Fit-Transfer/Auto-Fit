@@ -25,7 +25,7 @@ import { fontFamilies, useAppTheme, useThemedStyles, type AppTheme } from '@/src
 const TIMES = [30, 45, 60, 90, 120];
 const PLACES: ExerciseLocation[] = ['gym', 'home', 'outdoor', 'other'];
 const TOOLS: ExerciseEquipment[] = ['bodyweight', 'band', 'dumbbell', 'machine', 'other'];
-const FEELS = ['좋음', '보통', '피곤해요', '안 좋아요'];
+export const FEELS = ['좋음', '보통', '피곤해요', '안 좋아요'];
 
 export interface ConditionViewProps {
   value: ExerciseCondition;

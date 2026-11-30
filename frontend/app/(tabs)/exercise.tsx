@@ -5,6 +5,7 @@ import { Alert, Pressable, View } from 'react-native';
 
 import CheckIcon from '@/assets/icons/ui/check.svg';
 import { getExerciseApiErrorMessage } from '@/src/api/exercise';
+import { FEELS } from '@/src/components/a/ConditionView';
 import { ExerciseView, type ExerciseViewProps } from '@/src/components/b/ExerciseView';
 import { AppBottomSheet, Text } from '@/src/components/common';
 import { HealthGoalSheet } from '@/src/components/my/HealthGoalSheet';
@@ -31,7 +32,9 @@ export default function ExerciseScreen() {
   const {
     homeError, homeLoadState, homeMetrics, latestSession, refreshHome,
     resultRecordCompleted, routine: loadedRoutine, startRoutine, status,
+    condition: savedCondition, generateRoutine,
   } = useExerciseRoutine();
+  const [feelBusy, setFeelBusy] = useState<string | null>(null);
   const { beginSession } = useExerciseSession();
   // The context keeps the last recommendation even when it was made on an earlier day.
   const routine = status === 'not-created' ? null : loadedRoutine;
@@ -66,6 +69,23 @@ export default function ExerciseScreen() {
       Alert.alert('운동을 시작하지 못했어요', getExerciseApiErrorMessage(error));
     } finally {
       setIsStarting(false);
+    }
+  };
+
+  // another feel makes today's routine again with the time and place it was made with; without them, the full form
+  const pickFeel = async (feel: string) => {
+    if (feelBusy || feel === savedCondition.condition) return;
+    if (savedCondition.availableMinutes === null || savedCondition.location === null) {
+      router.push('/exercise/condition');
+      return;
+    }
+    setFeelBusy(feel);
+    try {
+      await generateRoutine({ ...savedCondition, condition: feel });
+    } catch (error) {
+      Alert.alert('맞춤 운동을 다시 만들지 못했어요', getExerciseApiErrorMessage(error));
+    } finally {
+      setFeelBusy(null);
     }
   };
 
@@ -140,6 +160,7 @@ export default function ExerciseScreen() {
           ],
         }}
         error={homeError ? { text: homeError, onRetry: () => void refreshHome() } : null}
+        feel={routine && status === 'ready' && !hasPlan ? { options: FEELS, value: savedCondition.condition, busy: feelBusy, onPick: (feel) => void pickFeel(feel) } : null}
         headerRight={
           <SimpleReadButton
             text={`오늘의 운동입니다. ${status === 'completed' ? '오늘 운동을 마쳤어요.' : routine?.title ?? '오늘의 맞춤 운동을 준비해요.'} 이번 주 운동은 ${value(homeMetrics.currentWeekWorkoutCount)}회 완료했고 목표는 ${value(homeMetrics.targetWorkoutCount)}회입니다.`}

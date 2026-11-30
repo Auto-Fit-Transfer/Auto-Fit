@@ -31,6 +31,7 @@ export default function ARunSample() {
   const [distance, setDistance] = useState('5km');
   const [tab, setTab] = useState<RunTab>('rec');
   const [free, setFree] = useState(state === 'free');
+  const [listOpen, setListOpen] = useState(false);
   const [condition, setCondition] = useState<RunCondition>('normal');
   const [intensity, setIntensity] = useState<RunIntensity>('moderate');
   const [minutes, setMinutes] = useState('30');
@@ -79,6 +80,13 @@ export default function ARunSample() {
     <>
       <RunReadyView
         active={state === 'resume' ? { detail: '2.31km · 15:24', onResume: nothing } : null}
+        condition={condition}
+        headline={none || state === 'finding' ? [[{ text: '어디서' }], [{ text: '달려 볼까요?' }]] : [[{ text: '오늘은' }], [{ text: '잠실 ' }, { text: '5.5km', mark: true }]]}
+        line={none ? '지역과 거리를 고르면 공식 코스를 찾아 드려요' : state === 'finding' ? '코스를 찾는 중이에요' : '지난번에 찾은 잠실에서 5km 코스를 골랐어요'}
+        listOpen={listOpen}
+        onCondition={setCondition}
+        onList={() => setListOpen((open) => !open)}
+        pick={none || state === 'finding' ? null : { name: '잠실한강공원 왕복', facts: '5.5km · 약 37분 · 쉬움', points: path, tag: '공식 코스 · 쉬움', onGo: nothing }}
         counts={{ rec: none ? 0 : found.length, mine: none ? 0 : kept.length }}
         distance={distance}
         distances={['3km', '5km', '10km']}

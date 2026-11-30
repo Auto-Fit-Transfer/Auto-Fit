@@ -35,10 +35,14 @@ const BOXES: Record<BodyGender, Record<BodyPart, [number, number, number, number
 const ORDER = BODY_PARTS;
 const BAND = 56;
 
-export function BodyModel({ gender, parts }: { gender: BodyGender; parts: BodyPart[] }) {
+// fill: the frame's height when the model is the screen's hero (the design's result), the picture then covers it
+// from the middle and the caption is left to the screen; without it, a card as wide as the picture.
+export function BodyModel({ gender, parts, fill }: { gender: BodyGender; parts: BodyPart[]; fill?: number }) {
   const { colors } = useAppTheme();
-  const [width, setWidth] = useState(0);
-  const height = (width * PIC_H) / PIC_W;
+  const [frameW, setWidth] = useState(0);
+  const height = fill ?? (frameW * PIC_H) / PIC_W;
+  const width = fill ? Math.max(frameW, (fill * PIC_W) / PIC_H) : frameW;
+  const frameH = fill ?? height;
   const [reveal] = useState(() => new Animated.Value(0));
   const [zoom] = useState(() => new Animated.Value(0));
   const [labels] = useState(() => new Animated.Value(0));
@@ -53,9 +57,9 @@ export function BodyModel({ gender, parts }: { gender: BodyGender; parts: BodyPa
     const y0 = Math.min(...boxes.map((b) => b[1])) * k;
     const x1 = Math.max(...boxes.map((b) => b[2])) * k;
     const y1 = Math.max(...boxes.map((b) => b[3])) * k;
-    const scale = Math.max(1, Math.min((height * 0.78) / (y1 - y0 || 1), (width * 0.78) / (x1 - x0 || 1), 2.2));
+    const scale = Math.max(1, Math.min((frameH * 0.78) / (y1 - y0 || 1), (frameW * 0.78) / (x1 - x0 || 1), 2.2));
     return { scale, x: -scale * ((x0 + x1) / 2 - width / 2), y: -scale * ((y0 + y1) / 2 - height / 2) };
-  }, [gender, height, shown, width]);
+  }, [frameH, frameW, gender, height, shown, width]);
 
   useEffect(() => {
     if (!width) return;
@@ -86,13 +90,14 @@ export function BodyModel({ gender, parts }: { gender: BodyGender; parts: BodyPa
       accessibilityLabel={`오늘 운동한 부위 ${names.join(', ')}에 색이 칠해진 근육 모형`}
       accessible
       onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
-      style={[styles.card, { height: height || undefined }]}
+      style={fill ? [styles.fill, { height: fill }] : [styles.card, { height: height || undefined }]}
     >
-      {width ? (
+      {frameW ? (
         <>
           <Animated.View
             style={{
               height,
+              marginLeft: (frameW - width) / 2,
               transform: [
                 { translateX: zoom.interpolate({ inputRange: [0, 1], outputRange: [0, camera.x] }) },
                 { translateY: zoom.interpolate({ inputRange: [0, 1], outputRange: [0, camera.y] }) },
@@ -119,7 +124,7 @@ export function BodyModel({ gender, parts }: { gender: BodyGender; parts: BodyPa
               </Svg>
             </Animated.View>
           </Animated.View>
-          <Animated.View style={[styles.labels, { opacity: labels }]}>
+          {fill ? null : <Animated.View style={[styles.labels, { opacity: labels }]}>
             <Text style={[styles.caption, { color: colors.textSecondary }]}>오늘 운동한 부위</Text>
             <View style={styles.chips}>
               {names.map((name) => (
@@ -128,7 +133,7 @@ export function BodyModel({ gender, parts }: { gender: BodyGender; parts: BodyPa
                 </View>
               ))}
             </View>
-          </Animated.View>
+          </Animated.View>}
         </>
       ) : null}
     </View>
@@ -245,6 +250,7 @@ const styles = StyleSheet.create({
   tagText: { color: '#010101', fontFamily: fontFamilies.pretendardMedium, fontSize: 12, lineHeight: 16 },
   tagNum: { color: '#010101', fontFamily: fontFamilies.pretendardExtraBold, fontSize: 14 },
   card: { aspectRatio: PIC_W / PIC_H, backgroundColor: '#E4E4E4', borderRadius: 24, overflow: 'hidden' },
+  fill: { backgroundColor: '#E4E4E4', overflow: 'hidden' },
   reveal: { left: 0, overflow: 'hidden', position: 'absolute', top: 0 },
   layer: { left: 0, position: 'absolute', top: 0 },
   band: { height: BAND, left: 0, position: 'absolute' },

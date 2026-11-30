@@ -37,12 +37,15 @@ export default function HealthDataManagementScreen() {
   const [isUploadSheetOpen, setIsUploadSheetOpen] = useState(false);
   const [selectedFilter, setSelectedFilter] = useState<PaperFilter>('all');
   const [newestFirst, setNewestFirst] = useState(true);
+  const [waiting, setWaiting] = useState<typeof documents>([]);
 
   const load = useCallback(async () => {
     setIsLoading(true);
     try {
       const confirmed = uniqueDocuments(await getAllHealthDocuments({ status: 'confirmed' }));
       setDocuments(confirmed);
+      // read but not checked yet: the black card asks for them (b-docs.html); a failure here only hides the card
+      void getAllHealthDocuments().then((items) => setWaiting(uniqueDocuments(items.filter((item) => item.status === 'awaiting_review')))).catch(() => setWaiting([]));
       // The numbers are an extra: without them the list still stands.
       void Promise.all(newestOfEachKind(confirmed).map((item) => getHealthDocument(item.uploaded_file_id)))
         .then((papers) => setNumbers(papers.map(paperNumbers)))
@@ -101,6 +104,11 @@ export default function HealthDataManagementScreen() {
   return (
     <>
       <PapersView
+        waiting={waiting.map((item) => ({
+          id: item.uploaded_file_id,
+          text: `${item.document_type === 'body_composition' ? '인바디' : '건강검진'} · ${uploadedLabel(item.uploaded_at)}`,
+          onCheck: () => router.push({ pathname: '/ocr-result', params: { source: 'healthDataManagement', uploads: item.uploaded_file_id } }),
+        }))}
         filter={selectedFilter}
         loading={isLoading}
         newestFirst={newestFirst}

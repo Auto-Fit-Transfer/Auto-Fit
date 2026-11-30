@@ -26,6 +26,7 @@ export default function APapersSample() {
   return (
     <>
       <PapersView
+        waiting={none ? [] : [{ id: 'w1', text: '인바디 · 11월 11일 올림', onCheck: nothing }]}
         filter={filter}
         loading={state === 'loading'}
         newestFirst={newestFirst}

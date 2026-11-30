@@ -1,4 +1,5 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useFocusEffect, useRouter } from 'expo-router';
 import * as Location from 'expo-location';
 import { Pressable } from 'react-native';
@@ -8,11 +9,13 @@ import { RunSetup, type RunCondition, type RunIntensity } from '@/src/components
 import { RunReadyView, type RunTab } from '@/src/components/a/RunReadyView';
 import { AppBottomSheet, Text } from '@/src/components/common';
 import { runClock, runKm } from '@/src/features/a/runFormat';
-import { courseDifficultyLabel, courseNeverDrawable, hasRenderablePath } from '@/src/features/running/courseRoute';
+import { courseDifficultyLabel, courseNeverDrawable, hasRenderablePath, routePoints } from '@/src/features/running/courseRoute';
 import { useThemedStyles, type AppTheme } from '@/src/theme';
 
 const distanceOptions: RunningDistanceOption[] = ['3km', '5km', '10km'];
 const nameOf = (course: RunningCourse) => course.course_name || course.name || '이름 없는 코스';
+// the place and length of the last search, looked for again when the screen opens (the design's "지난번에 달린 곳")
+const LAST_KEY = 'b.running.last';
 
 // Renewal A's 러닝, before a run (src/components/a/RunReadyView.tsx shows it). A course is opened from
 // the list on its own screen, where its map is drawn; running without one is asked in a box here.
@@ -33,6 +36,9 @@ export default function RunningRecommendations() {
   const [loading, setLoading] = useState(false);
   const [tab, setTab] = useState<RunTab>('rec');
   const [freeOpen, setFreeOpen] = useState(false);
+  const [pick, setPick] = useState<RunningCourse | null>(null);
+  const [fromLast, setFromLast] = useState(false);
+  const [listOpen, setListOpen] = useState(false);
   useFocusEffect(useCallback(() => {
     let active = true;
     void getActiveRunningSession().then((result) => {
@@ -43,28 +49,32 @@ export default function RunningRecommendations() {
     }).catch(() => {});
     return () => { active = false; };
   }, []));
-  const search = async () => {
+  const search = async (place = region, length = distance) => {
     setTab('rec');
-    if (!region.trim()) { setMessage('러닝할 지역을 입력해 주세요.'); return; }
+    if (!place.trim()) { setMessage('러닝할 지역을 입력해 주세요.'); return; }
     setLoading(true);
     setCourses([]);
+    setPick(null);
     setMessage('');
     try {
-      const result = await getRunningRecommendations(region.trim(), distance);
+      const result = await getRunningRecommendations(place.trim(), length);
       // The list carries no route coordinates, so each course is read once to leave out the ones that can't be drawn
       // (they could be neither kept nor run). A course whose details fail to load stays: its screen says why.
       const listed = result.courses ?? [];
-      const drawable = await Promise.all(listed.map(async (course) => {
-        if (!course.course_id) return true;
+      const details = await Promise.all(listed.map(async (course) => {
+        if (!course.course_id) return null;
         try {
           const detail = await getRunningCourseDetail(course.course_id);
-          return !courseNeverDrawable(detail.course ?? detail);
+          return detail.course ?? detail;
         } catch {
-          return true;
+          return null;
         }
       }));
-      const found = listed.filter((_, index) => drawable[index]);
+      const found = listed.filter((_, index) => !details[index] || !courseNeverDrawable(details[index]));
       setCourses(found);
+      const first = listed.findIndex((_, index) => details[index] && !courseNeverDrawable(details[index]));
+      setPick(first >= 0 ? { ...listed[first], ...details[first] } : null);
+      if (found.length) void AsyncStorage.setItem(LAST_KEY, JSON.stringify({ region: place.trim(), distance: length })).catch(() => {});
       if (!found.length) setMessage('이 조건에 맞는 공식 코스가 없어요. 시·구 이름이나 다른 거리로 찾아보세요.');
     } catch (cause) {
       setMessage(getRunningApiErrorMessage(cause));
@@ -72,6 +82,20 @@ export default function RunningRecommendations() {
       setLoading(false);
     }
   };
+  // once, on opening: the last place and length are looked for again, so the screen opens on a picked course
+  useEffect(() => {
+    let active = true;
+    void AsyncStorage.getItem(LAST_KEY).then((raw) => {
+      const last = raw ? (JSON.parse(raw) as { region?: string; distance?: RunningDistanceOption }) : null;
+      if (!active || !last?.region || !last.distance || !distanceOptions.includes(last.distance)) return;
+      setRegion(last.region);
+      setDistance(last.distance);
+      setFromLast(true);
+      void search(last.region, last.distance);
+    }).catch(() => {});
+    return () => { active = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once; search reads what it is handed
+  }, []);
   const start = async () => {
     const targetMinutes = Number(minutes);
     if (!Number.isInteger(targetMinutes) || targetMinutes < 10 || targetMinutes > 240) {
@@ -113,7 +137,7 @@ export default function RunningRecommendations() {
         key: course.course_id || String(index),
         name: nameOf(course),
         detail: [course.region, typeof course.distance_km === 'number' ? `${course.distance_km}km` : null, typeof course.estimated_duration_minutes === 'number' ? `약 ${Math.round(course.estimated_duration_minutes)}분` : null, courseDifficultyLabel(course.difficulty)].filter(Boolean).join(' · '),
-        onPress: () => router.push({ pathname: '/exercise/running-course', params: { courseId: course.course_id } }),
+        onPress: () => router.push({ pathname: '/exercise/running-course', params: { courseId: course.course_id, condition } }),
       }))
     : savedCourses.map((saved) => ({
         key: saved.running_saved_course_id,
@@ -122,8 +146,24 @@ export default function RunningRecommendations() {
         onPress: () => router.push({ pathname: '/exercise/running-course', params: { savedId: saved.running_saved_course_id } }),
       }));
 
+  const km = pick && typeof pick.distance_km === 'number' ? `${pick.distance_km}km` : distance;
+  const place = pick?.region || region.trim();
+  const level = pick ? courseDifficultyLabel(pick.difficulty) : null;
   return <>
     <RunReadyView
+      condition={condition}
+      headline={pick ? [[{ text: '오늘은' }], [{ text: `${place} ` }, { text: km, mark: true }]] : [[{ text: '어디서' }], [{ text: '달려 볼까요?' }]]}
+      line={pick ? `${fromLast ? '지난번에 찾은 ' : ''}${region.trim()}에서 ${distance} 코스를 골랐어요` : loading ? '코스를 찾는 중이에요' : '지역과 거리를 고르면 공식 코스를 찾아 드려요'}
+      listOpen={listOpen}
+      onCondition={setCondition}
+      onList={() => setListOpen((open) => !open)}
+      pick={pick ? {
+        name: nameOf(pick),
+        facts: [km, typeof pick.estimated_duration_minutes === 'number' ? `약 ${Math.round(pick.estimated_duration_minutes)}분` : null, level].filter(Boolean).join(' · '),
+        points: routePoints(pick),
+        tag: ['공식 코스', level].filter(Boolean).join(' · '),
+        onGo: () => router.push({ pathname: '/exercise/running-course', params: { courseId: pick.course_id, condition } }),
+      } : null}
       active={activeSession ? {
         detail: `${runKm(activeSession.distance_meters)}km · ${runClock(activeSession.elapsed_seconds)}`,
         onResume: () => router.push({ pathname: '/exercise/run-live', params: { sessionId: activeSession.running_session_id } }),
@@ -140,7 +180,7 @@ export default function RunningRecommendations() {
       message={message}
       onBack={() => router.back()}
       onDistance={(value) => setDistance(value as RunningDistanceOption)}
-      onFind={() => void search()}
+      onFind={() => { setFromLast(false); void search(); }}
       onFree={() => { setStartMessage(''); setFreeOpen(true); }}
       onRegion={setRegion}
       onTab={setTab}

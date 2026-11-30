@@ -12,6 +12,7 @@ import { MeView } from '@/src/components/b/MeView';
 import { AllergySettingsSheet } from '@/src/components/my/AllergySettingsSheet';
 import { goals as healthGoals, HealthGoalSheet } from '@/src/components/my/HealthGoalSheet';
 import { useSteps } from '@/src/features/a/useSteps';
+import { useExerciseRoutine } from '@/src/features/exercise/ExerciseRoutineContext';
 import { loadChatCharacter, type ChatCharacterId } from '@/src/features/chat/chatCharacters';
 import { useDisplayPreferences } from '@/src/features/settings/DisplayPreferencesContext';
 import { tierLook, type TierLook } from '@/src/features/tier/tierLook';
@@ -34,6 +35,8 @@ export default function MyScreen() {
   const [profile, setProfile] = useState<CommunityProfile | null>(null);
   const [tier, setTier] = useState<TierLook | null>(null);
   const [goal, setGoal] = useState<HealthGoal | null | undefined>(undefined); // undefined = not read yet
+  // the design's goal line also says how often a week ("체지방 감량 · 주 3번"), from the exercise goal
+  const { homeMetrics } = useExerciseRoutine();
   const [allergies, setAllergies] = useState<string[] | null>(null);
   const [noticesOn, setNoticesOn] = useState<number | null>(null);
   const [mail, setMail] = useState('');
@@ -103,12 +106,12 @@ export default function MyScreen() {
         characterId={characterId}
         days={days}
         know={[
-          { key: 'goal', done: goal ? `${goalLabel} 목표로 맞추고 있어요` : null, missing: goal === undefined ? '목표를 확인하고 있어요' : '목표를 아직 몰라요', action: goal ? '고치기' : '알려 주기', onPress: () => setSheet('goal') },
+          { key: 'goal', done: goal ? [goalLabel, homeMetrics.targetWorkoutCount ? `주 ${homeMetrics.targetWorkoutCount}번` : null].filter(Boolean).join(' · ') : null, missing: goal === undefined ? '목표를 확인하고 있어요' : '목표를 아직 몰라요', action: goal ? '고치기' : '알려 주기', onPress: () => setSheet('goal') },
           { key: 'food', done: foodLine, missing: '못 먹는 음식을 확인하고 있어요', action: '고치기', onPress: () => setSheet('allergy') },
           docs === null
             ? { key: 'docs', done: null, missing: '건강 서류를 확인하고 있어요', action: '보기', onPress: () => router.push('/health-data-management') }
             : docs > 0
-              ? { key: 'docs', done: `건강 서류 ${docs}개를 보고 맞추고 있어요`, missing: '', action: '보기', onPress: () => router.push('/health-data-management') }
+              ? { key: 'docs', done: `건강 서류 ${docs}개의 수치를 써요`, missing: '', action: '보기', onPress: () => router.push('/health-data-management') }
               : { key: 'docs', done: null, missing: '인바디 · 검진표가 아직 없어요', action: '올리기', onPress: () => router.push('/upload') },
         ]}
         name={profile?.nickname || name}
@@ -122,7 +125,7 @@ export default function MyScreen() {
             value: tier ? `${tier.name} ${tier.stars}${tier.left === tier.name ? '' : ` · ${tier.left} 남음`}` : '',
             onPress: () => router.push('/tier'),
           },
-          { key: 'profile', label: '프로필', onPress: () => router.push('/profile') },
+          { key: 'profile', label: '프로필', value: profile?.nickname || name, onPress: () => router.push('/profile') },
           {
             key: 'community',
             label: '커뮤니티 활동',

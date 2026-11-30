@@ -24,7 +24,7 @@ export default function RunningCourseScreen() {
   const s = useThemedStyles(createSStyles);
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const params = useLocalSearchParams<{ courseId?: string; savedId?: string }>();
+  const params = useLocalSearchParams<{ courseId?: string; savedId?: string; condition?: string }>();
   const [course, setCourse] = useState<RunningCourse | null>(null);
   const [preview, setPreview] = useState<RunningRoutePreview | null>(null);
   const [loading, setLoading] = useState(true);
@@ -33,7 +33,8 @@ export default function RunningCourseScreen() {
   const [savedCourseId, setSavedCourseId] = useState<string | null>(null);
   const [targetMinutes, setTargetMinutes] = useState('30');
   const [intensity, setIntensity] = useState<RunIntensity>('light');
-  const [condition, setCondition] = useState<RunCondition>('normal');
+  // how I feel, as picked on the list screen before
+  const [condition, setCondition] = useState<RunCondition>(params.condition === 'good' || params.condition === 'tired' ? params.condition : 'normal');
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState('');
   const [previewError, setPreviewError] = useState('');

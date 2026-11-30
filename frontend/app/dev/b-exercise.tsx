@@ -6,7 +6,7 @@ import { ExerciseView, type ExerciseViewProps } from '@/src/components/b/Exercis
 import { BottomNavigation } from '@/src/components/navigation';
 
 // Development only (isPublicRoute lets /dev open without signing in while __DEV__): renewal B's
-// exercise tab with sample data, to look at the screen. ?state=none|done|plan|error
+// exercise tab with sample data, to look at the screen. ?state=none|done|plan|error  ?open=1 opens the first move
 const tabs = ['home', 'diet', 'exercise', 'community', 'my'];
 const tabBar = {
   state: { index: 2, routes: tabs.map((name) => ({ key: name, name })) },
@@ -23,7 +23,7 @@ const links = [
 ];
 
 export default function BExerciseSample() {
-  const { state } = useLocalSearchParams<{ state?: string }>();
+  const { state, open } = useLocalSearchParams<{ state?: string; open?: string }>();
   const view: Pick<ExerciseViewProps, 'headline' | 'line' | 'card'> =
     state === 'none'
       ? {
@@ -60,6 +60,8 @@ export default function BExerciseSample() {
         by={{ characterId: 'quni', text: state === 'none' || state === 'done' ? '쿼니' : '쿼니가 짜 뒀어요' }}
         error={state === 'error' ? { text: '운동 정보를 불러오지 못했어요', onRetry: nothing } : null}
         kind={{ label: '오늘의 운동', onPress: nothing }}
+        openFirst={open === '1'}
+        feel={state === 'done' || state === 'none' ? null : { options: ['좋음', '보통', '피곤해요', '안 좋아요'], value: '보통', busy: null, onPick: nothing }}
         more={[
           { key: 'history', title: '운동 기록', detail: '11월 11일 · 20분', onPress: nothing },
           { key: 'goal', title: '운동 목표', detail: '주 3회', onPress: nothing },

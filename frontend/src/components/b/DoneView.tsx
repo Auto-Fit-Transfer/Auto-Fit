@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import CaretLeftIcon from '@/assets/icons/ui/caret-left.svg';
+import CloseIcon from '@/assets/icons/ui/x.svg';
 import { aForm } from '@/src/components/a/form';
 import type { PostCondition } from '@/src/components/a/WorkoutDoneView';
 import { Text } from '@/src/components/common';
@@ -10,7 +12,7 @@ import { fontFamilies, useAppTheme, useThemedStyles, type AppTheme } from '@/src
 
 import { Headline } from './Headline';
 
-import type { BodyGender, BodyPart } from '@/src/features/b/bodyParts';
+import { PART_NAMES, type BodyGender, type BodyPart } from '@/src/features/b/bodyParts';
 
 import { BodyModel } from './BodyModel';
 
@@ -67,6 +69,14 @@ export function DoneView(props: DoneViewProps) {
   const styles = useThemedStyles(createStyles);
   const insets = useSafeAreaInsets();
   const [feelOpen, setFeelOpen] = useState(difficulty !== null);
+  // the design's result (exercise.html #done): the model fills the screen under the title, the parts as chips,
+  // and how hard it was asked right below it, closable; without trained parts the plain head and the fold stay
+  const [askClosed, setAskClosed] = useState(false);
+  // measured on the screen itself (a static web page is drawn before the window's size is known)
+  const [screenH, setScreenH] = useState(0);
+  const parts = props.body?.parts.length ? props.body.parts : null;
+  const names = parts ? parts.map((part) => PART_NAMES[part]) : [];
+  const hero = parts ? Math.round((screenH || 820) * 0.74) : 0;
   const saved = noPoints ? '기록은 저장됐지만 티어 점수는 지급되지 않았어요' : tier ? `${tier.next} ${tier.left}` : null;
   const stats = [
     { label: '운동 시간', value: minutes === null ? '—' : String(minutes), unit: minutes === null ? '' : '분' },
@@ -85,58 +95,18 @@ export function DoneView(props: DoneViewProps) {
     </View>
   );
 
-  return (
-    <View style={styles.root}>
-      <ScrollView contentContainerStyle={[styles.content, { paddingTop: insets.top + 12, paddingBottom: insets.bottom + 20 }]} showsVerticalScrollIndicator={false}>
-        <Pressable accessibilityLabel="운동 홈으로" accessibilityRole="button" onPress={props.onBack} style={styles.round}>
-          <CaretLeftIcon color={colors.textPrimary} height={22} width={22} />
-        </Pressable>
-        <View style={styles.head}>
-          <Headline lines={finished ? [[{ text: title }], [{ text: '끝냈어요' }]] : [[{ text: '오늘 운동을' }], [{ text: '마쳤어요' }]]} />
-          {saved ? (
-            <View style={styles.saved}>
-              <View style={styles.dot} />
-              <Text style={styles.savedText}>{saved}</Text>
-            </View>
-          ) : null}
-        </View>
-
-        <View accessibilityLabel={stats.map((stat) => `${stat.label} ${stat.value}${stat.unit}`).join(', ')} accessible style={[styles.card, styles.sum]}>
-          {stats.map((stat, index) => (
-            <View key={stat.label} style={[styles.sumItem, index > 0 && styles.sumLine]}>
-              <Text style={styles.small}>{stat.label}</Text>
-              <Text style={styles.sumValue}>
-                {stat.value}
-                {stat.unit ? <Text style={styles.sumUnit}> {stat.unit}</Text> : null}
-              </Text>
-            </View>
-          ))}
-        </View>
-
-        {props.body?.parts.length ? <BodyModel gender={props.body.gender} parts={props.body.parts} /> : null}
-
-        {rows.length ? (
-          <View style={[styles.card, styles.recs]}>
-            <Text style={styles.small}>운동별 기록</Text>
-            {rows.map((row, index) => (
-              <View key={`${row.name}-${index}`} style={[styles.rec, index > 0 && styles.line]}>
-                <Text numberOfLines={1} style={styles.recName}>{row.name}</Text>
-                <Text style={styles.recText}>{row.text}</Text>
-              </View>
-            ))}
-          </View>
-        ) : null}
-
-        <View style={styles.fold}>
-          <Pressable accessibilityRole="button" accessibilityState={{ expanded: feelOpen }} onPress={() => setFeelOpen((open) => !open)} style={styles.foldHead}>
-            <Text style={styles.foldTitle}>
-              오늘 운동은 어땠나요?<Text style={styles.foldOptional}>  선택</Text>
-            </Text>
-            <Text style={styles.pm}>{feelOpen ? '−' : '+'}</Text>
+  const feel = (card: boolean) => (
+    <>
+      {card ? (
+        <View style={styles.askHead}>
+          <Text style={styles.askTitle}>오늘 강도는 어땠나요?</Text>
+          <Pressable accessibilityLabel="강도 묻기 닫기" accessibilityRole="button" hitSlop={10} onPress={() => setAskClosed(true)}>
+            <CloseIcon color={colors.textPrimary} height={22} width={22} />
           </Pressable>
-          {feelOpen ? (
-            <View style={styles.foldBody}>
-              <Text style={styles.ask}>오늘 강도는 어땠나요?</Text>
+        </View>
+      ) : (
+        <Text style={styles.ask}>오늘 강도는 어땠나요?</Text>
+      )}
               {seg(INTENSITIES, difficulty, props.onDifficulty)}
               {difficulty === null ? null : (
                 <>
@@ -159,9 +129,101 @@ export function DoneView(props: DoneViewProps) {
                   ) : null}
                 </>
               )}
+    </>
+  );
+
+  return (
+    <View onLayout={(event) => setScreenH(event.nativeEvent.layout.height)} style={styles.root}>
+      <ScrollView contentContainerStyle={[styles.content, { paddingTop: parts ? 0 : insets.top + 12, paddingBottom: insets.bottom + 20 }]} showsVerticalScrollIndicator={false}>
+        {parts && props.body ? (
+          <View style={[styles.hero, { height: hero }]}>
+            <BodyModel fill={hero} gender={props.body.gender} parts={parts} />
+            <Svg height={hero * 0.42} pointerEvents="none" style={styles.fade} width="100%">
+              <Defs>
+                <LinearGradient id="fade" x1="0" x2="0" y1="0" y2="1">
+                  <Stop offset="0" stopColor={colors.background} stopOpacity={0.96} />
+                  <Stop offset="0.55" stopColor={colors.background} stopOpacity={0.7} />
+                  <Stop offset="1" stopColor={colors.background} stopOpacity={0} />
+                </LinearGradient>
+              </Defs>
+              <Rect fill="url(#fade)" height="100%" width="100%" />
+            </Svg>
+            <View style={[styles.heroTop, { paddingTop: insets.top + 12 }]}>
+              <Pressable accessibilityLabel="운동 홈으로" accessibilityRole="button" onPress={props.onBack} style={styles.round}>
+                <CaretLeftIcon color={colors.textPrimary} height={22} width={22} />
+              </Pressable>
+              <View style={styles.head}>
+                <Headline lines={finished ? [[{ text: '오늘은' }], [{ text: `${names.join(' · ')}를 깨웠어요` }]] : [[{ text: '오늘 운동을' }], [{ text: '마쳤어요' }]]} />
+                {saved ? (
+                  <View style={styles.saved}>
+                    <View style={styles.dot} />
+                    <Text style={styles.savedText}>{saved}</Text>
+                  </View>
+                ) : null}
+              </View>
+              <View style={styles.partRow}>
+                {names.map((name) => (
+                  <View key={name} style={styles.part}>
+                    <Text style={styles.partText}>{name}</Text>
+                  </View>
+                ))}
+              </View>
             </View>
-          ) : null}
+          </View>
+        ) : (
+          <>
+            <Pressable accessibilityLabel="운동 홈으로" accessibilityRole="button" onPress={props.onBack} style={styles.round}>
+              <CaretLeftIcon color={colors.textPrimary} height={22} width={22} />
+            </Pressable>
+            <View style={styles.head}>
+              <Headline lines={finished ? [[{ text: title }], [{ text: '끝냈어요' }]] : [[{ text: '오늘 운동을' }], [{ text: '마쳤어요' }]]} />
+              {saved ? (
+                <View style={styles.saved}>
+                  <View style={styles.dot} />
+                  <Text style={styles.savedText}>{saved}</Text>
+                </View>
+              ) : null}
+            </View>
+          </>
+        )}
+
+        {parts && !askClosed ? <View style={[styles.askCard, styles.askLift]}>{feel(true)}</View> : null}
+
+        <View accessibilityLabel={stats.map((stat) => `${stat.label} ${stat.value}${stat.unit}`).join(', ')} accessible style={[styles.card, styles.sum]}>
+          {stats.map((stat, index) => (
+            <View key={stat.label} style={[styles.sumItem, index > 0 && styles.sumLine]}>
+              <Text style={styles.small}>{stat.label}</Text>
+              <Text style={styles.sumValue}>
+                {stat.value}
+                {stat.unit ? <Text style={styles.sumUnit}> {stat.unit}</Text> : null}
+              </Text>
+            </View>
+          ))}
         </View>
+
+        {rows.length ? (
+          <View style={[styles.card, styles.recs]}>
+            <Text style={styles.small}>운동별 기록</Text>
+            {rows.map((row, index) => (
+              <View key={`${row.name}-${index}`} style={[styles.rec, index > 0 && styles.line]}>
+                <Text numberOfLines={1} style={styles.recName}>{row.name}</Text>
+                <Text style={styles.recText}>{row.text}</Text>
+              </View>
+            ))}
+          </View>
+        ) : null}
+
+        {parts ? null : (
+          <View style={styles.fold}>
+            <Pressable accessibilityRole="button" accessibilityState={{ expanded: feelOpen }} onPress={() => setFeelOpen((open) => !open)} style={styles.foldHead}>
+              <Text style={styles.foldTitle}>
+                오늘 운동은 어땠나요?<Text style={styles.foldOptional}>  선택</Text>
+              </Text>
+              <Text style={styles.pm}>{feelOpen ? '−' : '+'}</Text>
+            </Pressable>
+            {feelOpen ? <View style={styles.foldBody}>{feel(false)}</View> : null}
+          </View>
+        )}
 
         <View style={styles.row}>
           <Pressable accessibilityRole="button" onPress={props.onHistory} style={styles.ghost}>
@@ -186,6 +248,17 @@ function createStyles({ colors }: AppTheme) {
   return {
     root: { backgroundColor: colors.background, flex: 1 },
     content: { gap: 16, paddingHorizontal: 24 },
+    hero: { marginHorizontal: -24 },
+    fade: { left: 0, position: 'absolute', top: 0 },
+    heroTop: { gap: 12, left: 24, position: 'absolute', right: 24, top: 0 },
+    partRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+    part: { alignItems: 'center', backgroundColor: colors.surface, borderRadius: 999, justifyContent: 'center', minHeight: 36, paddingHorizontal: 16 },
+    partText: { color: colors.textPrimary, fontFamily: fontFamilies.pretendardBold, fontSize: 14, lineHeight: 19 },
+    askCard: { backgroundColor: colors.surface, borderRadius: 28, gap: 12, paddingBottom: 20, paddingHorizontal: 20, paddingTop: 18 },
+    // the question sits over the model's foot, as the design's sheet
+    askLift: { marginTop: -56 },
+    askHead: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' },
+    askTitle: { color: colors.textPrimary, fontFamily: fontFamilies.pretendardExtraBold, fontSize: 16, lineHeight: 23 },
     round: { alignItems: 'center', backgroundColor: colors.surface, borderRadius: 22, height: 44, justifyContent: 'center', width: 44 },
     head: { gap: 6, paddingTop: 4 },
     saved: { alignItems: 'center', flexDirection: 'row', gap: 8, minHeight: 20 },

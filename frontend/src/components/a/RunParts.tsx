@@ -2,9 +2,12 @@ import { useCallback, useState } from 'react';
 import { Pressable, View, type StyleProp, type ViewStyle } from 'react-native';
 import Svg, { Circle, Line, Polyline } from 'react-native-svg';
 
+import DownIcon from '@/assets/icons/common/chevrons/Down.svg';
 import BackIcon from '@/assets/icons/common/chevrons/Left.svg';
+import CheckIcon from '@/assets/icons/ui/check.svg';
 import type { RunningCoordinate } from '@/src/api/running';
-import { Text, TextInput } from '@/src/components/common';
+import { Headline, type HeadlinePart } from '@/src/components/b/Headline';
+import { AppBottomSheet, Text, TextInput } from '@/src/components/common';
 import { KakaoRouteMap } from '@/src/components/exercise/KakaoRouteMap';
 import { routePolyline } from '@/src/features/running/courseRoute';
 import { KAKAO_MAP_JS_KEY } from '@/src/features/running/kakaoMap';
@@ -14,19 +17,22 @@ import { aForm } from './form';
 
 // The pieces the running screens share, in renewal B's way.
 
-// The top of the three kinds of exercise (오늘의 운동 · 러닝 · 자세 분석): the way back, the name of the
-// one I am on, and the three side by side, as on the exercise tab.
+// The top of the three kinds of exercise (오늘의 운동 · 러닝 · 자세 분석), as the exercise tab's design: the way
+// back, then the big headline with the pill of the kind I am on; the pill opens the three in a box.
 export function KindsBar({
   title,
+  headline,
   kinds,
   onBack,
 }: {
   title: string;
+  headline?: HeadlinePart[][];
   kinds: { label: string; selected?: boolean; onPress: () => void }[];
   onBack: () => void;
 }) {
   const { colors } = useAppTheme();
   const styles = useThemedStyles(createStyles);
+  const [open, setOpen] = useState(false);
   return (
     <>
       <View style={styles.bar}>
@@ -39,23 +45,30 @@ export function KindsBar({
         >
           <BackIcon color={colors.textPrimary} height={22} width={22} />
         </Pressable>
-        <Text accessibilityRole="header" style={styles.heading}>
-          {title}
-        </Text>
+        <Pressable accessibilityLabel={`운동 종류 ${title}, 바꾸기`} accessibilityRole="button" onPress={() => setOpen(true)} style={styles.pill}>
+          <Text style={styles.pillText}>{title}</Text>
+          <DownIcon color={colors.textPrimary} height={16} width={16} />
+        </Pressable>
       </View>
-      <View style={styles.kinds}>
-        {kinds.map((kind) => (
-          <Pressable hitSlop={{ bottom: 2, top: 2 }}
-            key={kind.label}
-            accessibilityRole="button"
-            accessibilityState={{ selected: Boolean(kind.selected) }}
-            onPress={kind.onPress}
-            style={[styles.seg, kind.selected && styles.segOn]}
-          >
-            <Text style={[styles.segText, kind.selected && styles.onText]}>{kind.label}</Text>
-          </Pressable>
-        ))}
+      <View style={styles.headline}>
+        {headline ? <Headline lines={headline} /> : <Text accessibilityRole="header" style={styles.heading}>{title}</Text>}
       </View>
+      <AppBottomSheet onClose={() => setOpen(false)} title="어떤 운동을 할까요?" visible={open}>
+        <View style={styles.sheetList}>
+          {kinds.map((kind, index) => (
+            <Pressable
+              key={kind.label}
+              accessibilityRole="button"
+              accessibilityState={{ selected: Boolean(kind.selected) }}
+              onPress={() => { setOpen(false); if (!kind.selected) kind.onPress(); }}
+              style={[styles.sheetRow, index > 0 && styles.sheetLine]}
+            >
+              <Text style={styles.sheetTitle}>{kind.label}</Text>
+              {kind.selected ? <CheckIcon color={colors.textPrimary} height={20} width={20} /> : null}
+            </Pressable>
+          ))}
+        </View>
+      </AppBottomSheet>
     </>
   );
 }
@@ -213,7 +226,14 @@ export function RoutePicture({
 function createStyles({ colors }: AppTheme) {
   const a = aForm(colors);
   return {
-    bar: { alignItems: 'center', flexDirection: 'row', gap: 10, height: 48 },
+    bar: { alignItems: 'center', flexDirection: 'row', height: 48, justifyContent: 'space-between' },
+    pill: { alignItems: 'center', backgroundColor: colors.surface, borderRadius: 999, flexDirection: 'row', gap: 4, height: 36, paddingLeft: 14, paddingRight: 10 },
+    pillText: { color: colors.textPrimary, fontFamily: fontFamilies.pretendardBold, fontSize: 14, lineHeight: 19 },
+    headline: { marginTop: 12 },
+    sheetList: { paddingBottom: 8 },
+    sheetRow: { alignItems: 'center', flexDirection: 'row', gap: 12, minHeight: 60, paddingVertical: 10 },
+    sheetLine: { borderTopColor: colors.border, borderTopWidth: 1 },
+    sheetTitle: { color: colors.textPrimary, flex: 1, fontFamily: fontFamilies.pretendardBold, fontSize: 16, lineHeight: 23 },
     back: {
       alignItems: 'center',
       backgroundColor: colors.surface,
@@ -224,8 +244,6 @@ function createStyles({ colors }: AppTheme) {
     },
     backPressed: { opacity: 0.85 },
     heading: { color: colors.textPrimary, fontFamily: fontFamilies.pretendardExtraBold, fontSize: 30, letterSpacing: -0.6, lineHeight: 38 },
-    // the three kinds as one light segment
-    kinds: { backgroundColor: colors.surface, borderRadius: 999, flexDirection: 'row', marginTop: 14, padding: 4 },
     segRow: { flexDirection: 'row', gap: 6, paddingBottom: 4 },
     seg: { alignItems: 'center', borderRadius: 999, flex: 1, height: 40, justifyContent: 'center' },
     segOn: a.on,

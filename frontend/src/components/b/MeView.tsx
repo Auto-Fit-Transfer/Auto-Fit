@@ -69,15 +69,18 @@ export function MeView({ characterId, name, days, tier, notice, know, rows, step
             </View>
           </View>
           <View style={styles.lines}>
-            {know.map((line) => (
-              <View key={line.key} style={styles.line}>
+            {know.map((line, index) => (
+              <View key={line.key} style={[styles.line, index > 0 && styles.lineNext]}>
                 <View style={[styles.check, line.done ? styles.checkOn : styles.checkOff]}>
                   {line.done ? <CheckIcon color={colors.aiCard} height={14} width={14} /> : null}
                 </View>
-                <Text style={[styles.lineText, !line.done && styles.lineMissing]}>{line.done ?? line.missing}</Text>
-                <Pressable hitSlop={{ bottom: 5, top: 5 }} accessibilityLabel={`${line.done ?? line.missing} ${line.action}`} accessibilityRole="button" onPress={line.onPress} style={[styles.pill, !line.done && styles.pillAsk]}>
-                  <Text style={[styles.pillText, !line.done && styles.pillAskText]}>{line.action}</Text>
-                </Pressable>
+                {/* as the design: the line, and its one button under it */}
+                <View style={styles.lineBody}>
+                  <Text style={[styles.lineText, !line.done && styles.lineMissing]}>{line.done ?? line.missing}</Text>
+                  <Pressable hitSlop={{ bottom: 5, top: 5 }} accessibilityLabel={`${line.done ?? line.missing} ${line.action}`} accessibilityRole="button" onPress={line.onPress} style={[styles.pill, !line.done && styles.pillAsk]}>
+                    <Text style={[styles.pillText, !line.done && styles.pillAskText]}>{line.action}</Text>
+                  </Pressable>
+                </View>
               </View>
             ))}
           </View>
@@ -113,12 +116,14 @@ function createStyles({ colors }: AppTheme) {
     who: { alignItems: 'center', flexDirection: 'row', gap: 12 },
     hello: { color: colors.aiHello, fontFamily: fontFamilies.pretendardBold, fontSize: 14, lineHeight: 19 },
     aiTitle: { color: colors.onAi, fontFamily: fontFamilies.pretendardExtraBold, fontSize: 24, lineHeight: 33 },
-    lines: { borderTopColor: colors.aiLine, borderTopWidth: 1, gap: 12, paddingTop: 14 },
-    line: { alignItems: 'center', flexDirection: 'row', gap: 10, minHeight: 40 },
-    check: { alignItems: 'center', borderRadius: 11, height: 22, justifyContent: 'center', width: 22 },
+    lines: { borderTopColor: colors.aiLine, borderTopWidth: 1, gap: 16, paddingTop: 16 },
+    line: { alignItems: 'flex-start', flexDirection: 'row', gap: 10 },
+    lineBody: { alignItems: 'flex-start', flex: 1, gap: 10 },
+    lineNext: { borderTopColor: colors.aiLine, borderTopWidth: 1, paddingTop: 16 },
+    check: { alignItems: 'center', borderRadius: 11, height: 22, justifyContent: 'center', marginTop: -1, width: 22 },
     checkOn: { backgroundColor: colors.lilac },
     checkOff: { borderColor: colors.aiRing, borderWidth: 1.5 },
-    lineText: { color: colors.onAi, flex: 1, fontFamily: fontFamilies.pretendardBold, fontSize: 14, lineHeight: 20 },
+    lineText: { color: colors.onAi, fontFamily: fontFamilies.pretendardBold, fontSize: 14, lineHeight: 20 },
     lineMissing: { color: colors.onAiMuted, fontFamily: fontFamilies.pretendardRegular },
     pill: { backgroundColor: colors.aiRaised, borderRadius: 999, justifyContent: 'center', minHeight: 34, paddingHorizontal: 14 },
     pillText: { color: colors.onAi, fontFamily: fontFamilies.pretendardBold, fontSize: 12, lineHeight: 17 },

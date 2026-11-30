@@ -33,6 +33,7 @@ export function PapersView({
   onBack,
   onFilter,
   onSort,
+  waiting = [],
 }: {
   loading: boolean;
   // Every paper I gave, whatever the tab; `rows` are the ones of the chosen tab in the chosen order.
@@ -45,6 +46,8 @@ export function PapersView({
   onBack: () => void;
   onFilter: (filter: PaperFilter) => void;
   onSort: () => void;
+  // b-docs.html's black card: papers read but not checked yet, each with the way to check its numbers
+  waiting?: { id: string; text: string; onCheck: () => void }[];
 }) {
   const styles = useThemedStyles(createStyles);
   const insets = useSafeAreaInsets();
@@ -72,6 +75,20 @@ export function PapersView({
         <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 28 }]} showsVerticalScrollIndicator={false}>
           <Headline lines={used ? [[{ text: '수치 ' }, { text: `${used}가지`, mark: true }, { text: '를' }], [{ text: '추천에 쓰고 있어요' }]] : [[{ text: '올린 자료가' }], [{ text: `${total}건`, mark: true }, { text: ' 있어요' }]]} />
           <Text style={styles.lead}>{used ? `${numbers.map((paper) => `${paper.day} ${paper.kind}`).join(' · ')}에서 읽었어요` : '확인한 수치부터 추천에 써요'}</Text>
+          {waiting.length ? (
+            <View style={styles.ai}>
+              <Text style={styles.aiHello}>다 읽었어요</Text>
+              <Text style={styles.aiTitle}>읽어 둔 자료 {waiting.length}건을 확인해 주세요</Text>
+              {waiting.map((paper) => (
+                <View key={paper.id} style={styles.aiRow}>
+                  <Text style={styles.aiText}>{paper.text}</Text>
+                  <Pressable accessibilityLabel={`${paper.text} 확인하기`} accessibilityRole="button" hitSlop={{ bottom: 5, top: 5 }} onPress={paper.onCheck} style={styles.aiGo}>
+                    <Text style={styles.aiGoText}>확인하기</Text>
+                  </Pressable>
+                </View>
+              ))}
+            </View>
+          ) : null}
           {numbers.length > 0 ? (
             <View style={styles.now}>
               {numbers.map((paper, index) => (
@@ -153,6 +170,13 @@ function createStyles({ colors }: AppTheme) {
   return {
     root: { alignSelf: 'center', backgroundColor: colors.background, flex: 1, maxWidth: 480, width: '100%' },
     content: { gap: 14, paddingHorizontal: 24, paddingTop: 8 },
+    ai: { backgroundColor: colors.aiCard, borderRadius: 28, gap: 6, paddingHorizontal: 20, paddingVertical: 18 },
+    aiHello: { color: colors.aiHello, fontFamily: fontFamilies.pretendardBold, fontSize: 12, lineHeight: 17 },
+    aiTitle: { color: colors.onAi, fontFamily: fontFamilies.pretendardExtraBold, fontSize: 16, lineHeight: 23 },
+    aiRow: { alignItems: 'center', borderTopColor: colors.aiLine, borderTopWidth: 1, flexDirection: 'row', gap: 10, marginTop: 6, paddingTop: 10 },
+    aiText: { color: colors.onAi, flex: 1, fontFamily: fontFamilies.pretendardBold, fontSize: 14, lineHeight: 20 },
+    aiGo: { backgroundColor: colors.lilac, borderRadius: 999, justifyContent: 'center', minHeight: 34, paddingHorizontal: 14 },
+    aiGoText: { color: colors.lilacInk, fontFamily: fontFamilies.pretendardBold, fontSize: 12, lineHeight: 17 },
     // Nothing given yet: one block a little above the middle, the button right under the words.
     first: { flexGrow: 1, gap: 14, justifyContent: 'center', paddingHorizontal: 20 },
     lead: { color: colors.textSecondary, fontSize: 14, lineHeight: 21, marginTop: -4 },
