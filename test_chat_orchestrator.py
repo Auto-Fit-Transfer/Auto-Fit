@@ -1,5 +1,7 @@
 import asyncio
 
+import pytest
+
 import app.services.chat_orchestrator_service as orchestrator
 from app.schemas.chat import (
     ChatContext,
@@ -461,6 +463,113 @@ async def _run_all() -> None:
 def main() -> None:
     asyncio.run(_run_all())
     print("Chat orchestration 식단 변경 테스트: OK")
+
+
+def test_existing_chat_orchestration_regressions() -> None:
+    main()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "message",
+    [
+        "살을 어떻게 하면 잘 뺄 수 있을까?",
+        "살빼는 법을 알려줘",
+        "살을 빼고 싶어요",
+        "다이어트는 어떻게 해야 해?",
+        "체중을 줄이려면 어떻게 해야 해?",
+        "몸무게 관리를 어떻게 시작할까?",
+        "체지방을 줄이는 방법을 알려줘",
+    ],
+)
+async def test_weight_management_questions_use_health_intent(message) -> None:
+    result = await classify_chat_intent(message)
+    assert result.intent == "health_question"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("message", "expected_intent"),
+    [
+        ("장비를 살 때 무엇을 확인할까?", "general_chat"),
+        ("차를 살 때 어떤 점을 확인해야 해?", "general_chat"),
+        ("살을 빼려면 어떤 음식을 먹어야 해?", "diet_question"),
+        ("체중 감량을 위한 운동 방법을 알려줘", "exercise_question"),
+        ("체중 감량을 위해 성남시 5km 러닝 코스 추천해줘", "running_recommend_request"),
+        ("체중 감량을 위해 월요일 점심을 바꿔줘", "diet_replace_request"),
+        ("체중 관리 중인데 내 건강 점수를 알려줘", "health_score_question"),
+    ],
+)
+async def test_weight_management_preserves_specific_intent_priority(
+    message, expected_intent,
+) -> None:
+    result = await classify_chat_intent(message)
+    assert result.intent == expected_intent
+
+
+@pytest.mark.asyncio
+async def test_weight_question_reaches_health_rag_without_external_calls(
+    monkeypatch,
+) -> None:
+    import app.services.chat_answer_service as answers
+
+    calls = []
+
+    async def fake_rag(state):
+        calls.append(("rag", state))
+        return {"rag_context": [], "warnings": []}
+
+    async def fake_answer(**kwargs):
+        calls.append(("answer", kwargs))
+        return "입력된 상태를 참고한 생활관리 안내예요.", False
+
+    monkeypatch.setattr(answers, "rag_node", fake_rag)
+    monkeypatch.setattr(answers, "_request_chat_answer", fake_answer)
+    result = await orchestrator.process_chat(
+        ChatRequest(
+            content="살을 어떻게 하면 잘 뺄 수 있을까?",
+            context=ChatContext(metric_statuses={"bmi": "high"}),
+            character_id="nabi",
+        )
+    )
+    assert result.intent == "health_question"
+    assert result.action == "health_rag"
+    assert result.message == "입력된 상태를 참고한 생활관리 안내예요."
+    assert result.requires_backend_apply is False
+    assert result.pending_action is None
+    assert [name for name, _ in calls] == ["rag", "answer"]
+    assert calls[0][1]["merged_analysis"]["metric_statuses"] == {"bmi": "high"}
+    assert calls[1][1]["channel"] == "health"
+    assert calls[1][1]["character_id"] == "nabi"
+
+
+@pytest.mark.asyncio
+async def test_repeated_general_questions_remain_answerable(monkeypatch) -> None:
+    calls = []
+
+    async def fake_general(message, history=None, character_id=None):
+        calls.append((message, list(history or []), character_id))
+        return "질문에 대한 일반 설명이에요."
+
+    monkeypatch.setattr(orchestrator, "answer_general_chat", fake_general)
+    history = []
+    questions = ["파이썬 리스트와 튜플의 차이를 알려줘", "발표 대본은 어떻게 구성해?"]
+    for question in questions:
+        result = await orchestrator.process_chat(
+            ChatRequest(content=question, history=list(history), character_id="coach")
+        )
+        assert result.intent == "general_chat"
+        assert result.action == "general_chat"
+        assert result.message == "질문에 대한 일반 설명이에요."
+        assert result.requires_backend_apply is False
+        assert result.pending_action is None
+        history.extend([
+            ChatHistoryItem(role="user", content=question),
+            ChatHistoryItem(role="assistant", content=result.message),
+        ])
+    assert len(calls) == 2
+    assert len(calls[1][1]) == 2
+    assert all(call[2] == "coach" for call in calls)
 
 
 if __name__ == "__main__":

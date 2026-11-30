@@ -528,6 +528,10 @@ Backend 구현용 전체 필드·nullable·오류 처리 계약은 [Diet Recipe 
 
 신규 기능은 `POST /chat/orchestrate`를 사용한다. 상세 action matrix와 전체 예제는 [Chat API Backend Contract](chat_api_contract.md)와 [Chat API examples](chat_api_contract_examples.json)를 따른다.
 
+일반적인 일상·학습·기술 질문도 AI 답변 대상이다. Backend의 주제 외 거절과 대화당 일반 답변 1회 제한은 [일반 질문 허용 수정 제안](chat_general_questions_backend_proposal_2026-11-30.md)에 따라 별도로 보완한다. 인증·사용량 제한·의료 안전·변경 확인 절차는 유지한다.
+
+`POST /chat`의 `answer`와 `/chat/orchestrate`의 `message`는 공백·줄바꿈·탭을 제외한 최대 300자다. 답변 본문만 제한하며 구조화된 `data`, `sources`, `pending_action`과 안전 action은 그대로 전달한다. Backend가 인사말이나 주제 외 경고를 덧붙이지 않고 AI 본문을 표시한다. 문자 수는 토큰 수와 다르므로 `max_output_tokens`를 300으로 임의 축소하지 않는다.
+
 Backend가 매 요청에 제공할 context는 다음과 같다.
 
 ```json
@@ -975,26 +979,28 @@ GET /running/courses/recommend?region=성남시&distance_option=5km&latitude=37.
 - `custom`이면 `custom_distance_km`가 필수다.
 - `region` 또는 `latitude`와 `longitude` 쌍 중 하나는 필수다.
 - GPS만 제공하면 AI Server가 Kakao 행정구역 API로 지역을 결정한다.
-- GPS가 있으면 공식 코스 출발지까지의 직선거리로 가까운 순서를 우선한다.
+- GPS가 있으면 공식 코스 출발지까지의 직선거리 3km 이내인 코스만 반환하고 가까운 순서를 우선한다. 좌표를 생략한 지역 검색에는 이 반경 조건을 적용하지 않는다.
 - 거리 필터는 초기 정책으로 목표 거리의 ±10%를 사용한다.
 - `desired_difficulty`는 `easy`, `moderate`, `hard` 중 하나이며 선택 필드다.
 - 사용자 페이스가 없으면 기본 페이스를 사용하고 `pace_assumed=true`로 표시한다.
 
-기본 공식 데이터는 전국길관광정보표준데이터를 사용한다. 두루누비 정보 서비스가 활성화된 환경에서는 GPX 실제 경로가 검증된 코스를 같은 응답에 합친다. Backend는 응답의 다음 필드를 반드시 확인한다.
+공식 데이터는 전국길관광정보표준데이터와 두루누비를 사용하지만, 신규 추천에는 실제 GPX `path`가 검증된 코스만 포함한다. 서로 다른 유효 좌표가 최소 2개 있어야 하며, 메타데이터·출발/도착 좌표·경유지 이름만 있는 코스로 대체하지 않는다. 기존 지역·거리·GPS 반경과 `limit`을 유지한다. Backend는 응답의 다음 필드를 반드시 확인한다.
 
 | Field | 의미 |
 |---|---|
-| `source.source_type=official_metadata` | 지자체 공식 코스 메타데이터 기반 후보 |
+| `source.source_type=official_metadata` | 기존 저장 ID의 상세 조회 호환용 메타데이터; 신규 추천에서는 제외 |
 | `source.source_type=official_gpx` | 한국관광공사 두루누비 GPX 실제 경로가 검증된 후보 |
-| `geometry_status=metadata_only` | 좌표가 아직 없는 상태 |
-| `geometry_status=start_geocoded` | 출발지만 Kakao로 좌표화됨 |
-| `geometry_status=endpoints_geocoded` | 출발·도착 좌표가 확보됨 |
+| `geometry_status=metadata_only` | 전체 경로 없는 상태; 신규 추천 제외 |
+| `geometry_status=start_geocoded` | 출발지만 좌표화됨; 신규 추천 제외 |
+| `geometry_status=endpoints_geocoded` | 출발·도착 좌표만 확보됨; 신규 추천 제외 |
 | `geometry_status=verified_polyline` | 상세 endpoint에서 지도용 전체 경로를 받을 수 있음 |
 | `geometry_distance_km` | GPX 좌표로 다시 계산한 실제 경로 길이 |
 | `requires_route_validation=true` | 실제 보행 경로 Polyline 검증이 아직 필요함 |
 | `requires_route_validation=false` | 공급자 GPX 경로 검증이 완료됨 |
 
-`data_sources`에는 `official_metadata`와 `official_gpx`의 상태가 각각 `available`, `disabled`, `unavailable` 중 하나로 반환된다. 두루누비가 비활성 또는 일시 장애여도 전국길 메타데이터 추천은 계속 제공된다.
+추천 목록의 요약 Schema에는 기존과 같이 `path`가 없다. `status=matched`이면 `geometry_status=verified_polyline`, `requires_route_validation=false`인 코스가 하나 이상 있으며 `generation_recommended=false`다. 전체 `path`는 선택한 코스의 상세 API에서 조회한다. 요약에 `path` 필드가 없다는 이유로 GPX 코스를 제외하면 안 된다.
+
+`data_sources`에는 `official_metadata`와 `official_gpx`의 상태가 각각 `available`, `disabled`, `unavailable` 중 하나로 반환된다. 두루누비가 비활성·일시 장애이거나 GPX 경로가 누락·검증 실패한 경우에도 경로 없는 전국길 메타데이터를 추천에 포함하지 않는다. 이 정책은 야외 세션 추천과 챗봇의 같은 추천 호출에도 적용된다.
 
 두루누비를 활성화하려면 다음 조건이 모두 필요하다.
 
@@ -1004,7 +1010,7 @@ GET /running/courses/recommend?region=성남시&distance_option=5km&latitude=37.
 
 권한 승인 전에는 활성화하지 않는다. GPX는 추천 후보 전체가 아니라 거리·지역 필터를 먼저 통과한 제한된 수의 코스에 대해서만 조회한다.
 
-조건에 맞는 공식 코스가 없으면 HTTP 오류가 아니라 다음 상태를 반환한다.
+조건에 맞는 검증 경로가 없으면 메타데이터 후보의 유무와 관계없이 HTTP 200과 다음 상태를 반환한다. 장소 해석 등 기존 요청 오류의 4xx/5xx 계약은 유지한다.
 
 ```json
 {
@@ -1015,7 +1021,7 @@ GET /running/courses/recommend?region=성남시&distance_option=5km&latitude=37.
 }
 ```
 
-Backend는 이 상태를 `POST /running/routes/generate-loop` 자동 순환 코스 생성 화면으로 연결한다.
+Backend/Frontend는 빈 추천 안내를 표시한다. AI Server는 경로 없는 목록을 채우기 위해 자동 생성 API를 호출하지 않는다. 사용자가 별도 코스 생성을 선택하고 출발 좌표가 확보된 경우 `POST /running/routes/generate-loop`로 연결한다.
 
 ### 순환 코스 자동 생성
 
@@ -1050,11 +1056,13 @@ POST /running/routes/generate-loop
 ### 코스 상세와 실제 경로
 
 - `GET /running/courses/{course_id}`: 공식 설명, 거리, 출발·도착, 경유지, 난이도 근거를 반환한다. `durunubi-` ID는 지도 표시용 `path`도 반환한다.
+- 기존 `official_metadata` ID의 상세 조회는 호환성을 위해 `path=[]`를 반환할 수 있다. 기존 저장 내역을 이 변경으로 삭제하지 않으며, 경로 없는 상세를 신규 추천이나 실행 가능한 지도 경로로 처리하지 않는다.
 - `POST /running/routes/preview`: 좌표가 확정된 출발·도착·경유지를 Kakao 도보 경로로 검증하고 실제 Polyline을 반환한다.
 - `POST /running/routes/generate-loop`: 출발지로 복귀하는 1~3개의 자동 생성 후보와 실제 거리 오차·Polyline을 반환한다.
 - `GET /running/places/search`: 출발지 검색용이며 공식 추천 코스 DB로 사용하지 않는다.
 - 즐겨찾기, 선택한 코스, 사용자별 페이스의 영구 저장은 Backend가 담당한다.
 - AI Server의 코스 카탈로그·좌표 캐시는 외부 API 호출 최적화용이며 사용자 선택 저장소가 아니다.
+- `path`는 지도 위 코스 선 데이터다. 배경 지도 표시에는 Frontend의 Kakao SDK·키·허용 도메인·네트워크 설정이 별도로 필요하며, 이번 추천 필터 변경이 배경 지도 로딩까지 보장하지 않는다.
 
 ## 아직 Backend 운영 연동에서 제외할 기능
 

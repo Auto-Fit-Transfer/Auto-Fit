@@ -1,6 +1,6 @@
 # Auto-Fit Chat API Backend Contract
 
-계약 버전: `1.5`
+계약 버전: `1.6`
 
 이 계약은 Auto-Fit Backend가 AI Server 챗봇을 연결할 때 따라야 하는 요청, 응답, 상태 전이와 저장 책임을 정의한다. 신규 개인화 기능은 `POST /chat/orchestrate`를 사용하며, 기존 `POST /chat`은 이전 Backend 호환용 일반 답변 경로로 유지한다.
 
@@ -22,6 +22,17 @@ Content-Type: application/json
 ```
 
 인증 누락 또는 잘못된 API Key는 `401`, 유효하지 않은 요청 스키마는 `422`로 반환한다.
+
+## 일반 질문과 답변 길이
+
+- 건강·식단·운동 외의 일상·학습·기술 질문도 기존 두 채팅 경로에서 답변한다. 주제 외라는 이유나 같은 대화에서 이미 한 번 답했다는 이유로 차단하지 않는다. Backend의 선행 차단 해제는 [수정 제안서](chat_general_questions_backend_proposal_2026-11-30.md)를 따른다.
+- 체중·몸무게·다이어트·살 빼기만 묻는 질문은 `/chat/orchestrate`에서 `health_question → health_rag`로 연결한다. RAG는 기존 입력 상태에 따른 검색을 사용하며 실제 근거가 없으면 출처를 만들지 않는다. 명시적인 식단·운동·러닝·점수 질문과 action의 기존 우선순위는 유지한다.
+- `/chat`의 `answer`, `/chat/orchestrate`의 `message`는 **공백·줄바꿈·탭을 제외한 최대 300자**다. Unicode 코드 포인트를 기준으로 숫자·문장부호도 포함한다. 공백을 포함한 전체 문자열 길이 및 OpenAI 토큰 수와 다르다.
+- LLM에는 핵심과 필요한 안전 조건을 먼저 쓰고 300자 안에서 완결하도록 지시한다. 최종 Schema에서도 한도를 적용한다. 그래도 넘친 응답은 `답변을 300자 안으로 정리하지 못했어요. 궁금한 내용을 한 가지씩 물어봐 주세요.`로 교체한다. 문장 단위로 잘라도 뒤쪽의 안전 조건이 사라질 수 있으므로 부분 답변을 반환하지 않는다. 별도 요약 LLM 호출은 추가하지 않는다.
+- 길이 제한은 답변 본문에만 적용한다. `data`, `sources`, `pending_action`, `action_status`, `requires_backend_apply` 및 구조화된 안전 안내는 유지한다. Backend/Frontend가 인사말·꼬리 문구를 더하면 앱 표시가 300자를 초과할 수 있으므로 본문은 그대로 표시한다.
+- 두 경로 모두 기존 개인정보 마스킹·의료 안전·상태 변경 확인을 유지한다. 일반 질문의 허용이 개인정보 공개나 임의 DB 변경 허용을 뜻하지 않는다.
+- 채팅 OpenAI 요청은 `store=false`다. 제공자의 모든 보관·로그가 0일이라는 의미는 아니며 Backend 저장과 사용자 고지 정책은 별도다.
+- `/health/chat.chat_answer_resilience.incomplete_responses`는 orchestration 채팅의 미완성 응답 횟수다. 기존 오류/채널별 fallback에도 집계하며, 로그에는 상태·허용된 중단 사유·예외 종류만 남긴다. SDK의 기존 통신 재시도와 별개로 애플리케이션 차원의 추가 생성 호출은 만들지 않는다.
 
 ## Legacy chat contract
 

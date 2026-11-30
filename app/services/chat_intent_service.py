@@ -25,11 +25,25 @@ HEALTH_KEYWORDS = {
     "중성지방",
     "bmi",
     "체지방",
+    "체중",
+    "몸무게",
+    "다이어트",
     "근육량",
     "골격근량",
     "검사",
     "건강검진",
 }
+
+
+# Standalone body-weight expressions only: do not interpret the verb "buy"
+# (e.g. "장비를 살 때") or compounds such as "삼겹살" as weight management.
+WEIGHT_MANAGEMENT_PATTERN = re.compile(
+    r"(?<![가-힣])(?:"
+    r"살(?:을|이|은|도)\s*[^.!?\n]{0,40}(?:빼|뺄|빠지|빠질|빠졌|빠져|찌|찐)|"
+    r"살\s*(?:빼|뺄|빠지|빠질|빠졌|빠져|찌|찐)|"
+    r"살\s+(?:어떻게|잘|좀|조금|건강하게)\s*[^.!?\n]{0,30}(?:빼|뺄|빠지|빠질|찌)"
+    r")"
+)
 
 
 HEALTH_SCORE_EXPLICIT_PHRASES = {
@@ -806,7 +820,7 @@ async def classify_chat_intent(
     has_health = _contains_any(
         cleaned_message,
         HEALTH_KEYWORDS,
-    )
+    ) or bool(WEIGHT_MANAGEMENT_PATTERN.search(cleaned_message))
 
     has_health_score = _is_health_score_question(
         cleaned_message,

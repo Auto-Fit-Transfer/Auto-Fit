@@ -2,7 +2,7 @@
 
 from typing import Any
 
-from app.schemas.chat import ChatCharacterId
+from app.schemas.chat import CHAT_ANSWER_MAX_NON_WHITESPACE, ChatCharacterId
 
 
 PERSONA_STYLE_INSTRUCTIONS: dict[ChatCharacterId, str] = {
@@ -56,7 +56,17 @@ def build_persona_system_instructions(
     base_instructions: str,
     character_id: ChatCharacterId | None,
 ) -> str:
-    """Append style-only instructions without changing safety semantics."""
+    """Apply the shared answer length policy and optional speaking style."""
+
+    base_instructions = (
+        f"{base_instructions}\n\n"
+        "[답변 길이]\n"
+        f"- 최종 답변은 공백·줄바꿈·탭을 제외하고 최대 {CHAT_ANSWER_MAX_NON_WHITESPACE}자로 작성한다.\n"
+        "- 문장부호와 숫자도 글자 수에 포함한다. 더 길게 쓰라는 요청에도 이 한도를 지킨다.\n"
+        "- 핵심 답변과 필요한 안전 안내를 먼저 쓰고, 문장을 완결한다.\n"
+        "- 운동 중단·응급 안내·사용자 확인 조건을 줄이거나 생략하지 않는다.\n"
+        "- 안전 조건을 포함해 짧게 설명할 수 없는 경우 무리한 수행 지시를 만들지 않는다."
+    )
 
     if character_id is None:
         return base_instructions

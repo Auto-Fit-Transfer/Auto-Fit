@@ -88,7 +88,7 @@ async def test_running_recommendation_reuses_running_service(
     async def fake_recommend(request):
         captured["request"] = request
         return RunningCourseRecommendationResponse.model_validate(
-            examples["official_metadata_recommendation"]["response"]
+            examples["official_gpx_recommendation"]["response"]
         )
 
     monkeypatch.setattr(
@@ -121,24 +121,31 @@ async def test_running_recommendation_reuses_running_service(
     assert request.limit == 3
 
     assert result.intent == "running_recommend_request"
-    assert result.action == "running_generation_required"
+    assert result.action == "running_courses_recommended"
     assert result.action_status == "completed"
     assert result.requires_backend_apply is False
     assert result.data is not None
     assert result.data["status"] == "matched"
-    assert result.data["generation_recommended"] is True
+    assert result.data["generation_recommended"] is False
     assert len(result.data["courses"]) > 0
+    assert all(
+        course["geometry_status"] == "verified_polyline"
+        and not course["requires_route_validation"]
+        for course in result.data["courses"]
+    )
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("case_name", ["generation_required", "official_metadata_recommendation"])
 async def test_running_recommendation_exposes_generation_transition(
     monkeypatch: pytest.MonkeyPatch,
+    case_name: str,
 ) -> None:
     examples = _running_examples()
 
     async def fake_recommend(request):
         return RunningCourseRecommendationResponse.model_validate(
-            examples["generation_required"]["response"]
+            examples[case_name]["response"]
         )
 
     monkeypatch.setattr(
@@ -156,6 +163,7 @@ async def test_running_recommendation_exposes_generation_transition(
     assert result.data is not None
     assert result.data["status"] == "generation_required"
     assert result.data["generation_recommended"] is True
+    assert result.data["courses"] == []
 
 
 @pytest.mark.asyncio

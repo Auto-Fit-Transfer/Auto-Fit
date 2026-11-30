@@ -12,7 +12,7 @@
 
 | 항목 | 값 |
 |---|---|
-| 문서 버전 | 1.11 |
+| 문서 버전 | 1.13 |
 | 최초 작성일 | 2026-11-02 |
 | 최종 갱신일 | 2026-11-30 |
 | 대상 | Frontend, Backend, AI Server, 배포·인프라 담당자 |
@@ -1276,3 +1276,34 @@ Repository에는 다음 영역의 테스트가 존재한다.
 - 검증: `python -m pytest -q test_posture_analysis_service.py test_posture_analysis_contract.py test_backend_ai_integration_contract.py` — 66 passed. Windows sandbox의 비동기 테스트 정지 후 동일 가상환경에서 제한 밖 재실행해 완료. Python compile·`git diff --check` 통과
 - 변경 범위 검증: 서비스 AST 비교에서 비문자열 구조·수치·문자열 안 기준 숫자 변경 없음. 설명 31개와 안내 41개의 말투, 정상·교정 요약 분기 확인. 기존 테스트를 재사용했으며 실제 영상·OpenAI 호출은 수행하지 않음
 - 운영 확인: 배포 후 동일 스쿼트 영상으로 새 문장을 확인하고 점수·횟수·finding_code가 기존 결과와 같은지 비교. 운영 재시연은 아직 수행하지 않음
+
+## 2026-11-30 · PATH 없는 러닝 코스 신규 추천 제외
+
+- 상태: AI Server 로컬 수정·회귀 검증 완료, 미커밋. 운영 배포와 실기기 재확인 전
+- 요청 범위: 기존 추천 조건을 유지하면서 실제 경로가 없는 코스만 제외
+- 변경: `running_route_service.py`의 기존 후보 처리 후 정렬·limit 전에 `verified_polyline`이며 `requires_route_validation=false`인 코스만 남김. GPX 실제 path가 비어 있거나 좌표가 하나뿐이거나 모두 같은 위치이면 후보 조립 전에 제외
+- 보존: 지역 매칭, 거리 범위, GPS 반경, 난이도 우선순위, 페이스·예상 시간, 추천 개수, 공급자 조회·재시도 제한, Router/Schema/인증 계약을 유지. 챗봇과 러닝 세션은 같은 기존 서비스를 호출하므로 제외 정책이 함께 적용됨
+- 빈 결과: 메타데이터만 존재하거나 GPX 비활성·장애·검증 실패로 후보가 없으면 기존 `HTTP 200`, `status=generation_required`, `courses=[]`, `generation_recommended=true`를 반환. 경로 없는 코스로 채우거나 순환 경로 생성 API를 임의 호출하지 않음
+- 응답 구분: 추천 목록은 기존 요약 Schema이므로 `path` 필드 자체는 없음. 선택 코스의 `GET /running/courses/{course_id}`에서 실제 path를 조회. 요약에 path가 없다는 이유로 검증된 GPX 후보를 다시 제거하지 않음
+- 이전 저장 내역: 기존 metadata ID 상세 조회의 `path=[]` 호환은 유지. 이번 수정은 신규 추천 필터이며 Backend의 과거 저장 코스·즐겨찾기를 변경하지 않음
+- 문서: 러닝 계약·인계서·통합 명세와 `running_api_contract_examples.json` v1.5, `AGENTS.md` 동기화. GPX 정상 추천과 메타데이터 제외 빈 결과 예제 제공. OpenAPI 구조 변경 없음
+- 검증: `python -m pytest -q test_running_course_recommendation.py test_running_durunubi.py test_running_api_contract_examples.py test_running_session_recommendation.py test_running_e2e_contract.py test_running_openapi.py test_running_foundation.py test_running_loop_generation.py test_chat_running_orchestration.py test_chat_api_integration.py test_backend_ai_integration_contract.py` — 30 passed. 빈/한 점/동일 위치 경로, GPX 다운로드·공급자 실패, 비활성 공급자, 혼합 후보와 limit, 기존 GPS·거리·도시·난이도·페이스, REST·챗봇·OpenAPI snapshot 회귀 확인
+- 실행 환경: Windows sandbox에서 비동기 테스트 정지 후 같은 가상환경으로 제한 밖 재실행해 통과. 라이브 테스트는 기대값만 갱신하고 실행하지 않았으며 실제 Kakao·두루누비·OpenAI 호출 없음
+- Backend/Frontend 확인: 새 빈 결과 안내와 GPX 상세 경로 조회·지도 표시를 배포 후 확인. 이전 경로 없는 저장 코스의 처리는 별도 담당 범위. path는 코스 선이므로 배경 지도 SDK·키·네트워크 로딩 성공까지 이 테스트로 보장하지 않음
+
+## 2026-11-30 · 챗봇 일반 질문 허용 및 공백 제외 300자 제한
+
+- 상태: AI Server 로컬 수정·회귀 검증 완료, 미커밋. Backend 차단 조건 수정·운영 배포·실제 앱 검증은 대기
+- 호출 흐름: `/chat` → `llm_service` → OpenAI → `BackendChatResponse`; `/chat/orchestrate` → intent/orchestrator → 기존 답변·RAG·action 서비스 → `ChatResponse`
+- 답변 범위: 건강 외 일상·학습·기술 등 일반 질문과 연속 질문을 허용. 일반 지식 설명에 건강자료 등록을 요구하지 않으며, 사용자별 기록은 전달된 사실만 사용
+- 의도 분류: `살을 어떻게 하면 잘 뺄 수 있을까?`, 체중·몸무게·다이어트 질문을 기존 건강 질문/RAG 경로로 연결. 구매 의미의 `살 때`와 기존 점수·식단 변경·러닝·운동 중 이상 신호 우선순위는 회귀 검증
+- 길이 계약: `/chat.answer`, `/chat/orchestrate.message`를 Unicode 공백·줄바꿈·탭 제외 최대 300자로 제한. 숫자·문장부호는 포함하며 토큰 수나 공백 포함 `max_length`로 대체하지 않음
+- 길이 적용: 공통 생성 지침과 기존 응답 Schema에서 적용. 생성 결과가 300자를 초과하면 짧은 길이 초과 안내로 교체하며, 뒤쪽 안전 조건이 사라질 수 있는 부분 절단이나 추가 요약 LLM 호출은 사용하지 않음
+- 보존: `data`, `sources`, `pending_action`, 안전 안내·상태·사용자 확인 계약은 축약하지 않음. 기존 저장 답변 일괄 변경 없음
+- OpenAI 안정성: orchestration 답변은 지원되는 GPT-5/mini/nano 모델에서 minimal reasoning을 사용하고 incomplete 응답의 부분 본문은 반환하지 않음. 기존 fallback에 연결하고 `incomplete_responses` 지표 및 제한된 상태·사유만 기록. 애플리케이션 재생성 호출 추가 없음; SDK의 기존 통신 재시도 설정은 유지
+- 개인정보: 두 경로에 `store=False` 적용, 기존 식별정보 마스킹과 개인정보 복원 금지 지침 유지. 오류 로그에는 예외 종류만 기록. 정규식은 모든 이름·자유 형식 주소를 보장하지 않으므로 Backend가 불필요한 식별정보를 제거해야 하며, `store=False`를 공급자의 모든 로그 보관 금지로 해석하지 않음
+- Backend 확인: 받아둔 `origin/back-end` 참조에서 주제 외 분류, 대화당 일반 답변 한 번 제한, 건강 질문만 하라는 꼬리 안내를 확인. AI만 배포해도 이 상위 차단은 사라지지 않으므로 Backend 변경이 필요함. 새 fetch·운영 코드 대조는 하지 않음
+- 문서: `AGENTS.md`, 채팅 계약/예제 v1.6, 통합 명세, OpenAPI snapshot 동기화. 기존 식단 확인 예제에 누락됐던 optional 식품 식별자·adjustment를 현재 Schema와 맞추고, 러닝 예제를 PATH 없는 코스 제외 정책과 일치시킴
+- 검증: 챗봇 분류·두 답변 서비스·건강점수·러닝·persona·운동 중 안전·길이·OpenAPI 회귀 `117 passed`. pytest가 수집하지 않던 기존 실행형 검증 4개(API 통합, 계약 예제, 보안 경계, 동시 요청 격리)는 `main()`을 직접 실행해 모두 통과
+- 검증 범위: 299/300/301자 경계, Unicode·공백·줄바꿈·탭, API 직렬화, 긴 답변의 안전 조건 보존 방식, 개인정보 마스킹, incomplete·빈 답변·예외 fallback, 공용 코스 이름 보존을 fake 응답으로 확인. Windows 비동기 테스트는 같은 가상환경에서 제한 밖 실행. 실제 OpenAI·외부 공급자·운영 서버 호출 없음
+- 인계 파일: [챗봇 일반 질문 허용 Backend 수정 제안](chat_general_questions_backend_proposal_2026-11-30.md)

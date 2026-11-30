@@ -581,8 +581,9 @@ async def recommend_running_courses(
                 source_type="official_metadata",
                 state="available",
                 message=(
-                    f"{len(public_summaries)} matching course(s) from "
-                    "the nationwide official metadata catalog."
+                    f"{len(public_summaries)} matching metadata record(s) "
+                    "excluded because no validated full-route geometry "
+                    "is available."
                 ),
             )
         ]
@@ -594,7 +595,7 @@ async def recommend_running_courses(
                     state="disabled",
                     message=(
                         "Durunubi GPX enrichment is disabled. "
-                        "Official metadata recommendations remain available."
+                        "Courses without validated paths are not recommended."
                     ),
                 )
             )
@@ -662,8 +663,8 @@ async def recommend_running_courses(
                 DurunubiProviderError,
             ) as exc:
                 logger.warning(
-                    "Durunubi enrichment unavailable; using official "
-                    "metadata fallback: %s",
+                    "Durunubi enrichment unavailable; courses without "
+                    "validated paths are excluded: %s",
                     exc,
                 )
                 data_sources.append(
@@ -672,13 +673,20 @@ async def recommend_running_courses(
                         state="unavailable",
                         message=(
                             "Durunubi GPX enrichment is temporarily "
-                            "unavailable. Official metadata fallback "
-                            "was used."
+                            "unavailable. Courses without validated paths "
+                            "are not recommended."
                         ),
                     )
                 )
 
-        summaries = [*gpx_summaries, *public_summaries]
+        # Apply the path requirement before sorting/limiting, so pathless
+        # metadata cannot occupy slots reserved for usable courses.
+        summaries = [
+            course
+            for course in [*gpx_summaries, *public_summaries]
+            if course.geometry_status == "verified_polyline"
+            and not course.requires_route_validation
+        ]
         summaries.sort(
             key=lambda course: _recommendation_sort_key(
                 course=course,
@@ -696,16 +704,10 @@ async def recommend_running_courses(
         generation_recommended = not has_map_ready_course
 
         message = None
-        if matched and generation_recommended:
+        if not matched:
             message = (
-                "Official metadata courses matched, but none includes "
-                "validated full-route geometry. Keep the metadata cards "
-                "visible and offer loop generation from the user's start "
-                "point for a map-ready route."
-            )
-        elif not matched:
-            message = (
-                "No official course matched the requested region and "
+                "No official course with validated full-route geometry "
+                "matched the requested region and "
                 "distance range"
                 + (
                     " within "
@@ -1070,7 +1072,13 @@ async def _build_durunubi_summaries(
             )
             return None
 
-        if not minimum_km <= geometry.distance_km <= maximum_km:
+        # Validate the actual path before indexing it or advertising a
+        # map-ready course, including results supplied by a cache/provider.
+        if (
+            len(geometry.path) < 2
+            or not any(point != geometry.path[0] for point in geometry.path[1:])
+            or not minimum_km <= geometry.distance_km <= maximum_km
+        ):
             return None
 
         return _build_durunubi_summary(

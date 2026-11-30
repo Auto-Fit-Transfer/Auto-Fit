@@ -21,11 +21,12 @@ def main() -> None:
     examples = json.loads(
         EXAMPLES_PATH.read_text(encoding="utf-8")
     )
-    assert examples["contract_version"] == "1.4"
+    assert examples["contract_version"] == "1.5"
     assert set(examples) == {
         "contract_version",
         "place_search",
         "official_metadata_recommendation",
+        "official_gpx_recommendation",
         "generation_required",
         "official_metadata_detail",
         "official_gpx_detail",
@@ -42,7 +43,7 @@ def main() -> None:
     )
     assert place_response.places
 
-    official_case = examples["official_metadata_recommendation"]
+    official_case = examples["official_gpx_recommendation"]
     official_request = RunningCourseRecommendationRequest.model_validate(
         official_case["request"]
     )
@@ -52,12 +53,20 @@ def main() -> None:
     assert official_request.current_location() is not None
     assert official_response.status == "matched"
     assert official_response.courses
-    assert official_response.generation_recommended is True
+    assert official_response.generation_recommended is False
     assert all(
-        course.source.source_type == "official_metadata"
-        and course.requires_route_validation
+        course.source.source_type == "official_gpx"
+        and course.geometry_status == "verified_polyline"
+        and not course.requires_route_validation
         for course in official_response.courses
     )
+
+    metadata_response = RunningCourseRecommendationResponse.model_validate(
+        examples["official_metadata_recommendation"]["response"]
+    )
+    assert metadata_response.status == "generation_required"
+    assert metadata_response.courses == []
+    assert metadata_response.generation_recommended is True
 
     generation_case = examples["generation_required"]
     RunningCourseRecommendationRequest.model_validate(
@@ -95,6 +104,7 @@ def main() -> None:
     assert detail_response.course.geometry_status == "verified_polyline"
     assert detail_response.course.requires_route_validation is False
     assert len(detail_response.course.path) >= 2
+    assert official_response.courses[0].course_id == detail_response.course.course_id
 
     matched_case = examples["loop_matched"]
     matched_request = RunningLoopGenerationRequest.model_validate(

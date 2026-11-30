@@ -1,5 +1,5 @@
 {
-  "contract_version": "1.5",
+  "contract_version": "1.6",
   "legacy_chat": {
     "request": {
       "question": "운동 방향을 알려줘",
@@ -625,24 +625,31 @@
               "food_name": "현미밥",
               "portion_g": 100.0,
               "calories_kcal": 240.0,
-              "carbohydrate_g": 50.0,
               "protein_g": 5.0,
-              "fat_g": 2.0
+              "fat_g": 2.0,
+              "carbohydrate_g": 50.0,
+              "food_code": null,
+              "data_code": null,
+              "source_name": null
             },
             {
               "food_name": "닭가슴살구이",
               "portion_g": 120.0,
               "calories_kcal": 210.0,
-              "carbohydrate_g": 0.0,
               "protein_g": 25.0,
-              "fat_g": 12.0
+              "fat_g": 12.0,
+              "carbohydrate_g": 0.0,
+              "food_code": null,
+              "data_code": null,
+              "source_name": null
             }
           ],
           "ingredients": null,
           "guidance": "목표 섭취량에 맞춰 드세요."
         },
         "cautions": [],
-        "sources": []
+        "sources": [],
+        "adjustment": null
       },
       "sources": []
     }
@@ -687,7 +694,7 @@
     },
     "response": {
       "intent": "running_recommend_request",
-      "message": "성남시에서 약 5km인 공식 코스 정보 1개를 찾았지만 전체 경로 좌표는 제공되지 않았습니다. 목록 정보는 확인할 수 있고, 현재 위치를 출발지로 지도에 표시할 순환 코스를 생성할 수 있어요.",
+      "message": "성남시에서 약 5km에 맞는 공식 코스를 찾지 못했습니다. 현재 위치를 출발지로 순환 코스를 생성할 수 있어요.",
       "action": "running_generation_required",
       "action_status": "completed",
       "requires_backend_apply": false,
@@ -697,74 +704,26 @@
       "data": {
         "ok": true,
         "generator": "auto-fit-ai",
-        "status": "matched",
+        "status": "generation_required",
         "resolved_region": "성남시",
         "target_distance_km": 5.0,
         "distance_min_km": 4.5,
         "distance_max_km": 5.5,
-        "courses": [
-          {
-            "course_id": "metadata-example",
-            "name": "성남 건강길",
-            "description": "지자체 공식 코스",
-            "region": "경기도 성남시",
-            "distance_km": 5.1,
-            "distance_to_user_km": 0.8,
-            "estimated_duration_minutes": 33.2,
-            "pace_minutes_per_km": 6.5,
-            "pace_source": "user",
-            "pace_assumed": false,
-            "difficulty": "easy",
-            "difficulty_basis": "heuristic",
-            "is_loop": true,
-            "start": {
-              "name": "중앙공원",
-              "address": "경기도 성남시 분당구",
-              "coordinate": {
-                "latitude": 37.3948,
-                "longitude": 127.1112
-              }
-            },
-            "end": {
-              "name": "중앙공원",
-              "address": "경기도 성남시 분당구",
-              "coordinate": {
-                "latitude": 37.3948,
-                "longitude": 127.1112
-              }
-            },
-            "waypoints": [
-              "중앙공원",
-              "탄천",
-              "중앙공원"
-            ],
-            "geometry_status": "endpoints_geocoded",
-            "geometry_distance_km": null,
-            "requires_route_validation": true,
-            "source": {
-              "provider": "성남시",
-              "dataset_name": "전국길관광정보표준데이터",
-              "source_type": "official_metadata",
-              "source_course_id": null,
-              "reference_date": "2026-10-01",
-              "license_name": null
-            }
-          }
-        ],
+        "courses": [],
         "data_sources": [
           {
             "source_type": "official_metadata",
             "state": "available",
-            "message": "1 matching course from the official metadata catalog."
+            "message": "1 matching metadata record excluded because no validated full-route geometry is available."
           },
           {
             "source_type": "official_gpx",
             "state": "disabled",
-            "message": "Durunubi GPX enrichment is disabled."
+            "message": "Durunubi GPX enrichment is disabled. Courses without validated paths are not recommended."
           }
         ],
         "generation_recommended": true,
-        "message": "Official metadata courses matched, but none includes validated full-route geometry. Keep the metadata cards visible and offer loop generation from the user's start point for a map-ready route."
+        "message": "No official course with validated full-route geometry matched the requested region and distance range."
       },
       "sources": []
     }

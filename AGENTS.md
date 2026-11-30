@@ -1188,7 +1188,19 @@ LLM은 검증된 메뉴의 설명과 guidance를 보조하며 영양값을 덮�
   `longitude, latitude`, Kakao는 `x=longitude, y=latitude`다.
 - GPS 추천 반경, 기본 페이스, 거리 허용 오차는 설정값을 사용하고
   코드 여러 곳에 중복 하드코딩하지 않는다.
-- path가 없는 메타데이터 코스를 정상 지도 경로처럼 표시하지 않는다.
+- 공식 코스 추천에는 실제 GPX를 읽고 검증한 전체 path가 있는 코스만 포함한다.
+  좌표가 2개 미만이거나 모두 같은 위치인 경로, 경로 조회·검증 실패 코스,
+  출발·도착 좌표 또는 경유지 이름만 있는 메타데이터 코스는 추천에서 제외한다.
+- 이 제외는 기존 후보 처리 후 정렬·limit 적용 전에 수행한다. 지역·거리·GPS
+  반경·난이도·페이스·추천 개수와 기존 공급자 조회 조건을 임의로 변경하지 않는다.
+- 경로 공급자가 비활성·장애 상태여도 메타데이터 코스로 추천을 채우지 않는다.
+  조건을 만족하는 경로가 없으면 `courses=[]`, `status=generation_required`,
+  `generation_recommended=true`를 반환하며 자동 생성 API를 임의 호출하지 않는다.
+- 추천 목록은 기존 요약 Schema를 유지하고 전체 path는 상세 API에서 제공한다.
+  이전 저장 코스의 메타데이터 상세 조회는 호환을 위해 유지하지만 신규 추천에는
+  포함하지 않는다. 같은 추천 서비스를 쓰는 챗봇·러닝 세션에도 이 정책을 적용한다.
+- 경로 유무와 지도 SDK의 배경 지도 로딩은 별개다. path 검증만으로 실기기의
+  지도 표시 완료를 보장하지 않으며 배포 후 상세 경로와 지도 로딩을 함께 확인한다.
 - 목표 거리 밖 결과는 실제 거리와 오차를 명시하고 `best_effort` 또는
   실패 상태로 구분한다.
 - 즐겨찾기, 선택 코스, 사용자 페이스, 러닝 기록 저장은 Backend 책임이다.
@@ -1199,6 +1211,25 @@ LLM은 검증된 메뉴의 설명과 guidance를 보조하며 영양값을 덮�
 챗봇:
 
 - `/chat`은 레거시 Backend 호환 답변 경로다.
+- 두 채팅 경로는 건강 외의 일상·학습·기술 등 일반 질문도 답변한다. 주제 외라는
+  이유 또는 이전 일반 답변 횟수로 거절하지 않으며, 일반 설명에 건강자료 등록을
+  요구하지 않는다. Backend의 주제 판정·횟수 제한 해제는 별도 담당 작업이다.
+- 체중·몸무게·다이어트·살 빼기 표현은 건강 질문으로 인식하되, 명시적인 식단·운동·
+  러닝·건강점수·변경 action과 운동 중 안전 신호의 기존 우선순위를 유지한다.
+- 질문·이력·답변의 식별정보 마스킹과 개인 상태 추측 금지를 유지한다. 자유형 이름·
+  주소까지 완전히 탐지한다고 가정하지 않으며 Backend도 최소 정보만 전달한다.
+- 외부 채팅 호출은 `store=False`로 보내고 개인정보가 포함될 수 있는 예외 본문은
+  로그에 남기지 않는다. 이 설정만으로 제공자 보관 기간이 0일이라고 설명하지 않는다.
+- orchestration 채팅의 GPT-5/mini/nano와 해당 날짜 버전에는 `reasoning.effort=minimal`을
+  적용한다. 지원 여부를 확인하지 않은 다른 모델에 같은 옵션을 임의 적용하지 않는다.
+  빈·불완전·시간초과 응답은 기존 안내로 처리하고 별도 재생성 호출을 추가하지 않는다.
+- `/chat.answer`와 `/chat/orchestrate.message`는 Unicode 공백·줄바꿈·탭을 제외하고
+  최대 300자로 제한한다. 숫자·문장부호도 센다. 공통 생성 지침과 기존 응답 Schema에서
+  적용하며 `max_output_tokens=300` 또는 일반 `max_length=300`으로 대신하지 않는다.
+- 생성 후에도 300자를 넘으면 짧은 길이 초과 안내로 교체한다. 뒷부분의 안전 조건이
+  사라질 수 있으므로 문장 단위라도 수행 지시 일부를 잘라 반환하지 않는다.
+- 이 길이 제한은 답변 본문에만 적용하며 `data`, `sources`, `pending_action`, 안전 안내
+  구조와 action 상태는 축약하지 않는다. 기존 중단·응급 안내의 문구 보존을 검증한다.
 - 식단 / 러닝 / 운동 변경 action은 `/chat/orchestrate`를 사용한다.
 - 확인이 필요한 action은 `awaiting_confirmation → ready_for_backend_apply`
   흐름을 유지한다.
@@ -1304,6 +1335,8 @@ Windows sandbox에서 일부 asyncio socketpair 테스트가 멈출 수 있다.
   `docs/diet_replace_day_backend_contract_2026-11-19.md`
 - Recipe payload: `docs/diet_recipe_backend_payload_contract.md`
 - Chat: `docs/chat_api_contract.md`
+- 일반 질문 허용 Backend 제안:
+  `docs/chat_general_questions_backend_proposal_2026-11-30.md`
 - Running: `docs/running_ai_backend_handoff.md`,
   `docs/running_backend_e2e_contract.md`
 - 자세 분석: `docs/posture_analysis_backend_contract.md`,

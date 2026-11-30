@@ -1,12 +1,17 @@
 import asyncio
 import sys
 from types import SimpleNamespace
+from unittest.mock import patch
 
 from pydantic import ValidationError
 
 from app.schemas.running import (
     GeoCoordinate,
     RunningCourseRecommendationRequest,
+)
+from app.services.durunubi_course_service import (
+    DurunubiCourseRecord,
+    DurunubiGeometry,
 )
 from app.services.public_running_course_service import (
     PublicRunningCourseRecord,
@@ -69,6 +74,54 @@ class FakeKakaoMapService:
         address: str,
     ) -> GeoCoordinate | None:
         return self.coordinates.get(address)
+
+
+class FakeDurunubiCourseService:
+    def __init__(self, courses, coordinates, difficulties=None) -> None:
+        self.courses = courses
+        self.coordinates = coordinates
+        self.difficulties = difficulties or {}
+
+    async def fetch_all_courses(self) -> list[DurunubiCourseRecord]:
+        return [
+            DurunubiCourseRecord(
+                course_id=course.course_id,
+                route_id=None,
+                name=course.name,
+                distance_km=course.distance_km,
+                duration_minutes=60.0,
+                difficulty=self.difficulties.get(course.course_id, "moderate"),
+                is_loop=True,
+                description=course.description,
+                summary=None,
+                tourism_points=None,
+                traveler_info=None,
+                region=course.region,
+                gpx_url="https://www.durunubi.kr/example.gpx",
+                modified_at=None,
+            )
+            for course in self.courses
+        ]
+
+    async def get_geometry(self, course) -> DurunubiGeometry:
+        start = self.coordinates.get(course.course_id)
+        path = (
+            (
+                start,
+                GeoCoordinate(
+                    latitude=start.latitude + 0.01,
+                    longitude=start.longitude + 0.01,
+                ),
+                start,
+            )
+            if start is not None
+            else ()
+        )
+        return DurunubiGeometry(
+            path=path,
+            distance_km=course.distance_km,
+            original_point_count=len(path),
+        )
 
 
 def make_course(
@@ -153,10 +206,19 @@ async def run_async_tests() -> None:
         pace_minutes_per_km=6.0,
         limit=10,
     )
+    durunubi_service = FakeDurunubiCourseService(
+        [far, wrong_region, near, unknown_location],
+        {
+            "near": kakao_service.coordinates["가까운 주소"],
+            "far": kakao_service.coordinates["먼 주소"],
+            "wrong-region": kakao_service.coordinates["가까운 주소"],
+        },
+    )
     response = await recommend_running_courses(
         request=request,
         public_course_service=public_service,
         kakao_service=kakao_service,
+        durunubi_service=durunubi_service,
     )
 
     assert response.status == "matched"
@@ -164,17 +226,16 @@ async def run_async_tests() -> None:
     assert response.distance_min_km == 4.5
     assert response.distance_max_km == 5.5
     assert [course.course_id for course in response.courses] == [
-        "near",
+        "durunubi-near",
     ]
     assert response.courses[0].distance_to_user_km is not None
     assert response.courses[0].distance_to_user_km <= 3.0
     assert response.courses[0].pace_source == "user"
     assert response.courses[0].estimated_duration_minutes == 31.2
-    assert response.courses[0].requires_route_validation is True
-    assert response.courses[0].source.source_type == "official_metadata"
-    assert response.generation_recommended is True
-    assert response.message is not None
-    assert "full-route geometry" in response.message
+    assert response.courses[0].requires_route_validation is False
+    assert response.courses[0].source.source_type == "official_gpx"
+    assert response.generation_recommended is False
+    assert response.message is None
 
     gwangju = make_course(
         course_id="gwangju-donggu",
@@ -205,10 +266,19 @@ async def run_async_tests() -> None:
         public_course_service=FakePublicCourseService(
             [daegu, ulsan, gwangju]
         ),
+        durunubi_service=FakeDurunubiCourseService(
+            [daegu, ulsan, gwangju],
+            {
+                course.course_id: GeoCoordinate(
+                    latitude=35.146, longitude=126.923
+                )
+                for course in [daegu, ulsan, gwangju]
+            },
+        ),
     )
     assert [
         course.course_id for course in regional_response.courses
-    ] == ["gwangju-donggu"]
+    ] == ["durunubi-gwangju-donggu"]
 
     no_match = await recommend_running_courses(
         request=RunningCourseRecommendationRequest(
@@ -216,6 +286,7 @@ async def run_async_tests() -> None:
             distance_option="10km",
         ),
         public_course_service=public_service,
+        durunubi_service=durunubi_service,
     )
     assert no_match.status == "generation_required"
     assert no_match.courses == []
@@ -244,10 +315,20 @@ async def run_async_tests() -> None:
         public_course_service=FakePublicCourseService(
             [moderate_course, hard_course]
         ),
+        durunubi_service=FakeDurunubiCourseService(
+            [moderate_course, hard_course],
+            {
+                course.course_id: GeoCoordinate(
+                    latitude=37.395, longitude=127.111
+                )
+                for course in [moderate_course, hard_course]
+            },
+            {"moderate-10k": "moderate", "hard-10k": "hard"},
+        ),
     )
     assert [
         course.course_id for course in difficulty_response.courses
-    ] == ["hard-10k", "moderate-10k"]
+    ] == ["durunubi-hard-10k", "durunubi-moderate-10k"]
     assert difficulty_response.courses[0].difficulty == "hard"
 
     detail = await get_running_course_detail(
@@ -318,7 +399,17 @@ def main() -> None:
     else:
         raise AssertionError("region/location validation did not run")
 
-    asyncio.run(run_async_tests())
+    with patch(
+        "app.services.running_route_service.get_settings",
+        return_value=SimpleNamespace(
+            running_durunubi_enabled=False,
+            running_durunubi_geometry_limit=20,
+            running_course_geocode_limit=20,
+            running_course_gps_radius_km=3.0,
+            running_default_pace_minutes_per_km=7.0,
+        ),
+    ):
+        asyncio.run(run_async_tests())
     print("running course recommendation tests: OK")
 
 

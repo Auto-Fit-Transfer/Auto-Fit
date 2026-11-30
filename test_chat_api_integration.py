@@ -88,7 +88,7 @@ async def _run_all() -> None:
             RUNNING_EXAMPLES_PATH.read_text(encoding="utf-8")
         )
         return RunningCourseRecommendationResponse.model_validate(
-            examples["official_metadata_recommendation"]["response"]
+            examples["official_gpx_recommendation"]["response"]
         )
 
     security_module.get_settings = lambda: settings
@@ -191,15 +191,15 @@ async def _run_all() -> None:
                 "running_recommend_request"
             )
             assert running_body["action"] == (
-                "running_generation_required"
+                "running_courses_recommended"
             )
             assert running_body["action_status"] == "completed"
             assert running_body["requires_backend_apply"] is False
             assert running_body["data"]["resolved_region"] == "성남시"
-            assert running_body["data"]["generation_recommended"] is True
+            assert running_body["data"]["generation_recommended"] is False
             assert running_body["data"]["courses"][0][
                 "distance_to_user_km"
-            ] == 0.8
+            ] == 0.0
 
             diet_context = {
                 "diet_summary": _diet_summary(),

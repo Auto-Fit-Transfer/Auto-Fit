@@ -1,7 +1,8 @@
 # Auto-Fit 러닝 Backend ↔ AI Server E2E 계약
 
-- 계약 버전: `1.2`
+- 계약 버전: `1.3`
 - 작성일: `2026-10-20`
+- 최종 갱신일: `2026-11-30` (경로 없는 신규 추천 제외)
 - 대상: Auto-Fit Backend, Frontend, AI Server 개발자
 - 기준 Schema: `app/schemas/running.py`
 - 검증 예제: [running_api_contract_examples.json](running_api_contract_examples.json)
@@ -101,18 +102,15 @@ GET /running/courses/recommend
     |
     +-- status=matched
     |       |
-    |       +-- official_gpx
-    |       |       -> GET /running/courses/{id}
-    |       |       -> path 표시
-    |       |       -> 사용자 선택 시 Backend 저장
-    |       |
-    |       +-- official_metadata
+    |       +-- 검증된 official_gpx만 포함
     |               -> GET /running/courses/{id}
-    |               -> 필요 시 POST /running/routes/preview
-    |               -> 검증된 경로를 사용자에게 표시
+    |               -> 실제 path 표시
     |               -> 사용자 선택 시 Backend 저장
     |
     +-- status=generation_required
+            |
+            v
+        빈 목록 안내 -> 사용자 별도 생성 선택
             |
             v
         POST /running/routes/generate-loop
@@ -167,22 +165,19 @@ GPS 좌표가 포함된 추천은 코스 출발지가 사용자 위치에서 직
 
 ### 6.2 `status=matched`
 
-`courses`가 하나 이상 존재한다. Backend와 Frontend는 `source.source_type`에 따라 처리한다.
+실제 GPX 경로가 검증된 `courses`가 하나 이상 존재하며 `generation_recommended=false`다. 검증된 경로에는 서로 다른 유효 좌표가 최소 2개 있어야 한다. 지역·거리·GPS 반경 조건과 기존 `limit`은 계속 적용한다.
 
 | source type | 의미 | 후속 처리 |
 |---|---|---|
-| `official_metadata` | 지자체 공식 메타데이터 | 상세 조회 후 실제 경로 검증 여부 확인 |
 | `official_gpx` | 두루누비 GPX 검증 코스 | 상세 조회의 `path`를 지도에 표시 |
 
-`official_metadata`는 전체 Polyline을 보장하지 않는다. 다음 필드를 함께 확인한다.
+추천 목록은 기존 요약 Schema를 사용하므로 `courses[]`에 `path`를 직접 포함하지 않는다. 다음 상태로 경로 검증 여부를 확인하고, 선택 시 상세 API의 `path`를 지도에 표시한다.
 
-- `geometry_status`
-- `geometry_distance_km`
-- `requires_route_validation`
+- `geometry_status=verified_polyline`
+- `geometry_distance_km`: 검증한 GPX 실제 거리
+- `requires_route_validation=false`
 
-`requires_route_validation=true`인 코스를 실제 경로가 검증된 것처럼 표시하지 않는다.
-
-`status=matched`라도 선택된 후보가 모두 `requires_route_validation=true`이면 AI Server는 `generation_recommended=true`와 안내 `message`를 반환한다. 이때 목록 카드를 숨기지 말고 `상세 경로 좌표 미제공` 상태로 표시한 뒤, GPS 출발점이 있으면 자동 순환 코스 생성을 제안한다.
+`official_metadata`, `metadata_only`, `start_geocoded`, `endpoints_geocoded`처럼 전체 경로가 없는 코스는 신규 추천에서 제외한다. 출발·도착 좌표가 있다는 이유만으로 지도 표시 가능한 공식 경로로 처리하지 않는다. 같은 추천 서비스를 사용하는 야외 세션 추천과 챗봇에도 이 정책이 적용된다.
 
 ### 6.3 `status=generation_required`
 
@@ -194,9 +189,9 @@ GPS 좌표가 포함된 추천은 코스 출발지가 사용자 위치에서 직
 }
 ```
 
-HTTP 오류가 아니다. Backend는 동일한 사용자 거리와 출발 좌표로 `POST /running/routes/generate-loop`를 호출한다.
+HTTP 200의 정상 빈 결과다. 조건에 맞는 코스가 없거나 메타데이터만 있거나 GPX가 누락·검증 실패해 실제 경로를 확보하지 못한 경우에도 이 상태를 반환한다.
 
-`generation_recommended=true`는 `courses=[]`일 때뿐 아니라 공식 메타데이터 후보는 있으나 지도용 전체 경로가 없을 때도 반환될 수 있다. 따라서 Backend는 `status`와 별도로 이 값을 확인해야 한다.
+Backend/Frontend는 빈 목록 안내를 표시한다. AI Server가 외부 경로 API를 호출해 자동으로 채우지는 않는다. 사용자가 별도 코스 생성을 선택하고 출발 좌표가 확보되면 같은 거리로 `POST /running/routes/generate-loop`를 호출할 수 있다.
 
 ### 6.4 데이터 공급자 상태
 
@@ -206,15 +201,13 @@ HTTP 오류가 아니다. Backend는 동일한 사용자 거리와 출발 좌표
 - `disabled`
 - `unavailable`
 
-두루누비가 `disabled` 또는 `unavailable`이어도 전국길 메타데이터 추천이 정상이라면 전체 요청은 성공할 수 있다.
-
-단, `official_gpx=disabled`인 경우 `official_metadata` 코스는 전체 공식 Polyline을 제공하지 않으며 상세 `path=[]`이 될 수 있다. 목록·거리·설명 추천은 정상이지만 지도 경로 표시는 별도 검증이 필요하다.
+두루누비가 `disabled` 또는 `unavailable`이어도 조회가 정상 처리되면 빈 추천 결과를 반환할 수 있다. 전국길 메타데이터로 후보를 채우지 않으며, `data_sources`의 공급자 가용 상태와 실제 추천 가능 코스 수를 구분한다. 설정·장소 해석 등 기존 오류 경로의 4xx/5xx 계약은 유지한다.
 
 광주 5km처럼 메타데이터 후보만 존재하는 경우 권장 화면은 다음과 같다.
 
-1. 코스 이름·지역·거리·예상 시간·난이도·설명·경유지 이름은 카드로 표시한다.
-2. 지도 영역에는 빈 Polyline 대신 `상세 경로 좌표 미제공` 안내를 표시한다.
-3. GPS가 있으면 `현재 위치에서 같은 거리 코스 만들기` 버튼으로 `/running/routes/generate-loop`를 호출한다.
+1. `courses=[]`를 유지하고 경로 없는 메타데이터 카드를 새 추천으로 표시하지 않는다.
+2. `조건에 맞는 경로가 있는 코스를 찾지 못했어요` 안내와 지역·거리 변경 방법을 표시한다.
+3. GPS가 있고 사용자가 별도 생성을 선택하면 `현재 위치에서 같은 거리 코스 만들기` 버튼으로 `/running/routes/generate-loop`를 호출한다.
 4. 생성 결과는 `source_type=auto_generated`로 구분하고 공식 코스 경로라고 표현하지 않는다.
 
 ## 7. 공식 코스 상세
@@ -225,7 +218,7 @@ GET /running/courses/{course_id}?pace_minutes_per_km=6.5
 
 - `official_gpx` 코스 ID는 현재 `durunubi-` prefix를 사용한다.
 - GPX 상세의 `path`는 지도 Polyline으로 사용할 수 있다.
-- `official_metadata` 상세는 `path=[]`일 수 있다.
+- 기존 저장 ID의 조회 호환성을 위해 `official_metadata` 상세는 여전히 `path=[]`일 수 있다. 상세 조회 가능 여부와 신규 추천 자격은 다르며, 해당 코스를 추천 목록에 다시 넣지 않는다.
 - `404`이면 오래된 선택 상태를 제거하고 추천 목록을 다시 조회한다.
 - 자동 생성 ID인 `generated-...`는 이 endpoint로 다시 조회하지 않는다.
 
@@ -246,7 +239,7 @@ POST /running/routes/preview
 }
 ```
 
-추천 메타데이터의 `waypoints`는 장소 이름 문자열이며 이 API의 `waypoints`는 좌표다. Backend가 문자열을 좌표처럼 전달하면 안 된다. Frontend에서 사용자가 위치를 선택하거나 `GET /running/places/search`로 좌표를 확정한 뒤 전달한다.
+기존 메타데이터 코스의 `waypoints`는 장소 이름 문자열이며 이 API의 `waypoints`는 좌표다. 이 endpoint는 신규 추천의 자동 fallback이 아니며 별도 경로 미리보기 기능으로 유지한다. Backend가 문자열을 좌표처럼 전달하면 안 된다. Frontend에서 사용자가 위치를 선택하거나 `GET /running/places/search`로 좌표를 확정한 뒤 전달한다.
 
 이 endpoint가 반환한 최상위 `distance_km`과 `path`는 Kakao가 검증한 실제 도보 경로다. 현재 AI Server는 기존 클라이언트 호환을 위해 동일한 값을 `route.distance_km`, `route.path`에도 함께 반환하며 응답 Schema가 두 표현을 항상 같은 값으로 맞춘다. Backend는 최상위 필드를 서명·저장 대상으로 사용한다. 다만 해당 경로가 원본 지자체 코스 전체와 동일하다는 의미는 아니다.
 
@@ -338,19 +331,21 @@ Backend 저장 API 이름과 DB Schema는 Backend 구현에 맞추되 다음 정
 ## 11. Backend → Frontend 전달 규칙
 
 - Frontend에는 AI Server API Key를 전달하지 않는다.
-- `path`는 지도 Polyline용 좌표 배열로 전달한다.
+- 추천 목록은 요약이며 실제 `path`는 선택한 코스의 상세 응답에서 받아 지도 Polyline용 좌표 배열로 전달한다. 추천 요약에 `path`가 없다는 이유로 검증된 GPX 코스를 다시 제외하지 않는다.
 - `pace_assumed=true`이면 기본 페이스라는 문구와 수정 기능을 제공한다.
-- `requires_route_validation=true`이면 미검증 경로 상태를 표시한다.
+- 기존 저장 코스가 `requires_route_validation=true`이거나 실제 `path`가 없으면 경로 미확보 상태를 표시하고 바로 실행 가능한 새 추천으로 사용하지 않는다.
 - `best_effort`이면 실제 거리와 오차율을 숨기지 않는다.
 - `unavailable`이면 빈 코스를 정상 후보처럼 만들지 않는다.
 - `source.provider`와 공식 데이터 여부를 표시할 수 있도록 보존한다.
+
+`path`는 코스 선이며 배경 지도 타일이 아니다. 경로 없는 추천을 차단한 뒤에도 배경 지도가 보이지 않으면 Frontend의 Kakao SDK 초기화, JavaScript 키, 등록 도메인과 리소스 네트워크 설정을 별도로 확인한다.
 
 ## 12. 오류 처리와 재시도
 
 | HTTP/상태 | 의미 | 처리 |
 |---|---|---|
 | `200 + matched` | 정상 후보 | 화면 표시 |
-| `200 + generation_required` | 공식 후보 없음 | 자동 생성 흐름으로 이동 |
+| `200 + generation_required` | 조건에 맞는 검증 경로 없음 | 빈 목록 안내, 사용자 별도 생성 선택 대기 |
 | `200 + best_effort` | 거리 오차가 큰 자동 생성 후보 | 오차 표시 후 사용자 선택 대기 |
 | `200 + unavailable` | 자동 생성 실패 | 위치 또는 seed 변경 안내 |
 | `401` | 인증 누락/불일치 | 자동 재시도 금지, 서버 설정 확인 |
@@ -372,28 +367,27 @@ Backend 저장 API 이름과 DB Schema는 Backend 구현에 맞추되 다음 정
 
 ## 14. E2E 수용 시나리오
 
-### 시나리오 A: 공식 메타데이터 코스
+### 시나리오 A: 메타데이터 코스만 존재
 
 1. GPS와 5km로 공식 추천 요청
-2. `status=matched`
-3. `source_type=official_metadata`
-4. 상세 조회
-5. 필요 시 장소 좌표 확정 후 route preview
-6. 사용자 선택
-7. Backend가 검증 상태와 snapshot 저장
+2. `status=generation_required`, `courses=[]`, `generation_recommended=true`
+3. 메타데이터 코스 카드가 새 추천으로 표시되지 않음
+4. 자동 생성 API가 임의로 호출되지 않음
+5. 두루누비 비활성·장애 또는 GPX 누락·검증 실패에도 같은 제외 정책 확인
 
 ### 시나리오 B: 두루누비 GPX 코스
 
 1. 공식 추천에서 `source_type=official_gpx` 선택
 2. 상세 조회
 3. `geometry_status=verified_polyline`
-4. `path` 지도 표시
+4. 상세 `path`의 서로 다른 유효 좌표가 최소 2개인지 확인하고 지도 표시
 5. 사용자 선택 후 Backend 저장
+6. 메타데이터 후보가 섞여 있어도 추천에는 GPX 코스만 남고 기존 거리·GPS 반경·`limit`이 유지됨
 
 ### 시나리오 C: 공식 코스 없음
 
 1. 공식 추천에서 `status=generation_required`
-2. 동일 출발지와 거리로 loop generation 호출
+2. 사용자 별도 생성 선택 후 동일 출발지와 거리로 loop generation 호출
 3. `status=matched`
 4. 후보 지도 표시
 5. 사용자 선택 후 전체 path snapshot 저장
@@ -428,9 +422,10 @@ Backend 저장 API 이름과 DB Schema는 Backend 구현에 맞추되 다음 정
 - [ ] 목표 시간은 `estimated_duration_minutes`와 비교하는 보조값으로 사용한다.
 - [ ] 러닝 강도를 사용할 경우 `desired_difficulty`로 변환한다.
 - [ ] `pace_assumed`를 사용자에게 표시한다.
-- [ ] `generation_required`를 오류가 아닌 자동 생성 전이로 처리한다.
+- [ ] `generation_required`와 `courses=[]`를 오류가 아닌 빈 추천으로 표시하고 별도 생성은 사용자 선택 후 호출한다.
 - [ ] `official_metadata`와 `official_gpx`를 구분한다.
 - [ ] `requires_route_validation`을 보존한다.
+- [ ] 신규 추천에는 경로 없는 메타데이터를 다시 추가하지 않고 GPX 요약의 상세에서 `path`를 조회한다.
 - [ ] `matched`, `best_effort`, `unavailable`을 구분한다.
 - [ ] 자동 생성 후보의 전체 `path`를 선택 시 저장한다.
 - [ ] 기본 페이스 사용 여부를 Frontend에 전달한다.

@@ -1840,7 +1840,9 @@
         "properties": {
           "answer": {
             "type": "string",
-            "title": "Answer"
+            "title": "Answer",
+            "description": "공백·줄바꿈·탭을 제외한 최대 300자의 답변 본문",
+            "x-max-non-whitespace-characters": 300
           },
           "model": {
             "type": "string",
@@ -3067,7 +3069,9 @@
           },
           "message": {
             "type": "string",
-            "title": "Message"
+            "title": "Message",
+            "description": "공백·줄바꿈·탭을 제외한 최대 300자의 답변 본문",
+            "x-max-non-whitespace-characters": 300
           },
           "action": {
             "anyOf": [

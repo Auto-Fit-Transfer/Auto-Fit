@@ -1,5 +1,8 @@
+from unittest.mock import patch
+
 from pydantic import ValidationError
 
+from app.core.config import get_settings
 from app.schemas.running import RunningSessionRecommendationRequest
 from app.services.public_running_course_service import (
     PublicRunningCourseRecord,
@@ -84,8 +87,7 @@ async def run_tests() -> None:
     assert "recovery_priority" in outdoor.safety_tags
     assert "discomfort_reported" in outdoor.safety_tags
     assert outdoor.course_recommendation is not None
-    assert outdoor.course_recommendation.courses[0].pace_source == "default"
-    assert outdoor.course_recommendation.courses[0].pace_assumed is True
+    assert outdoor.course_recommendation.courses == []
     assert outdoor.course_recommendation.generation_recommended is True
 
     blood_pressure = await recommend_running_session(
@@ -114,7 +116,13 @@ def main() -> None:
     else:
         raise AssertionError("outdoor location validation did not run")
 
-    run_immediate(run_tests())
+    with patch(
+        "app.services.running_route_service.get_settings",
+        return_value=get_settings().model_copy(
+            update={"running_durunubi_enabled": False}
+        ),
+    ):
+        run_immediate(run_tests())
     print("running session recommendation tests: OK")
 
 

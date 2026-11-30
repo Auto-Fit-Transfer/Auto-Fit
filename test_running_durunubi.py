@@ -1,7 +1,10 @@
 import asyncio
 import sys
+from dataclasses import replace
 from types import SimpleNamespace
 from unittest.mock import patch
+
+import pytest
 
 from app.schemas.running import (
     GeoCoordinate,
@@ -58,7 +61,7 @@ class FakeDurunubiCourseService:
     def __init__(
         self,
         courses: list[DurunubiCourseRecord],
-        geometries: dict[str, DurunubiGeometry],
+        geometries: dict[str, DurunubiGeometry | DurunubiProviderError],
     ) -> None:
         self.courses = courses
         self.geometries = geometries
@@ -86,7 +89,10 @@ class FakeDurunubiCourseService:
         self,
         course: DurunubiCourseRecord,
     ) -> DurunubiGeometry:
-        return self.geometries[course.course_id]
+        geometry = self.geometries[course.course_id]
+        if isinstance(geometry, Exception):
+            raise geometry
+        return geometry
 
 
 class FailingDurunubiCourseService:
@@ -162,6 +168,25 @@ def make_durunubi_settings(
     )
 
 
+def make_route_settings() -> SimpleNamespace:
+    return SimpleNamespace(
+        running_durunubi_enabled=False,
+        running_durunubi_geometry_limit=20,
+        running_course_geocode_limit=20,
+        running_course_gps_radius_km=3.0,
+        running_default_pace_minutes_per_km=7.0,
+    )
+
+
+@pytest.fixture(autouse=True)
+def isolated_route_settings(monkeypatch):
+    settings = make_route_settings()
+    monkeypatch.setattr(
+        "app.services.running_route_service.get_settings", lambda: settings
+    )
+    return settings
+
+
 def test_durunubi_service_key_precedence() -> None:
     dedicated_settings = make_durunubi_settings(
         durunubi_api_key="durunubi-key",
@@ -216,7 +241,6 @@ async def run_async_tests() -> None:
     assert response.generation_recommended is False
     assert [course.course_id for course in response.courses] == [
         "durunubi-123",
-        "metadata-course",
     ]
     gpx_course = response.courses[0]
     assert gpx_course.source.source_type == "official_gpx"
@@ -249,10 +273,98 @@ async def run_async_tests() -> None:
         public_course_service=public_service,
         durunubi_service=FailingDurunubiCourseService(),
     )
-    assert [course.course_id for course in fallback.courses] == [
-        "metadata-course"
-    ]
+    assert fallback.courses == []
+    assert fallback.status == "generation_required"
+    assert fallback.generation_recommended is True
     assert fallback.data_sources[1].state == "unavailable"
+
+
+@pytest.mark.parametrize(
+    "invalid_geometry",
+    [
+        replace(make_geometry(), path=()),
+        replace(make_geometry(), path=make_geometry().path[:1]),
+        replace(make_geometry(), path=(make_geometry().path[0],) * 3),
+        replace(make_geometry(), distance_km=0.0),
+        replace(make_geometry(), distance_km=5.6),
+        replace(make_geometry(), distance_km=float("nan")),
+        DurunubiProviderError("GPX download failed"),
+    ],
+    ids=[
+        "empty-path", "one-point", "identical-points", "zero-distance",
+        "outside-distance-range", "nan-distance", "download-failed",
+    ],
+)
+def test_invalid_gpx_does_not_fall_back_to_metadata(invalid_geometry):
+    course = make_durunubi_course()
+    response = asyncio.run(
+        recommend_running_courses(
+            request=RunningCourseRecommendationRequest(
+                region="성남시", distance_option="5km"
+            ),
+            public_course_service=FakePublicCourseService([make_public_course()]),
+            durunubi_service=FakeDurunubiCourseService(
+                [course], {course.course_id: invalid_geometry}
+            ),
+        )
+    )
+    assert response.courses == []
+    assert response.status == "generation_required"
+    assert response.generation_recommended is True
+    assert "excluded" in response.data_sources[1].message
+
+
+def test_disabled_gpx_excludes_even_geocodable_metadata():
+    class GeocodableEndpoints:
+        async def geocode_address(self, address):
+            return GeoCoordinate(latitude=37.3948, longitude=127.1112)
+
+    with patch(
+        "app.services.running_route_service.DurunubiCourseService",
+        side_effect=AssertionError("Disabled GPX provider must not be called"),
+    ):
+        response = asyncio.run(
+            recommend_running_courses(
+                request=RunningCourseRecommendationRequest(
+                    region="성남시", distance_option="5km",
+                    latitude=37.3948, longitude=127.1112,
+                ),
+                public_course_service=FakePublicCourseService([make_public_course()]),
+                kakao_service=GeocodableEndpoints(),
+            )
+        )
+    assert response.courses == []
+    assert response.status == "generation_required"
+    assert response.generation_recommended is True
+    assert response.data_sources[1].state == "disabled"
+
+
+def test_invalid_path_does_not_consume_recommendation_limit():
+    base = make_durunubi_course()
+    invalid = replace(base, course_id="invalid", distance_km=5.0)
+    valid = replace(base, course_id="valid", distance_km=5.1)
+    valid_second = replace(base, course_id="valid-second", distance_km=5.2)
+    response = asyncio.run(
+        recommend_running_courses(
+            request=RunningCourseRecommendationRequest(
+                region="성남시", distance_option="5km", limit=1
+            ),
+            public_course_service=FakePublicCourseService([make_public_course()]),
+            durunubi_service=FakeDurunubiCourseService(
+                [invalid, valid_second, valid],
+                {
+                    "invalid": replace(make_geometry(), path=()),
+                    "valid": replace(make_geometry(), distance_km=5.1),
+                    "valid-second": replace(make_geometry(), distance_km=5.2),
+                },
+            ),
+        )
+    )
+    assert response.status == "matched"
+    assert response.generation_recommended is False
+    assert [course.course_id for course in response.courses] == ["durunubi-valid"]
+    assert response.courses[0].geometry_status == "verified_polyline"
+    assert response.courses[0].requires_route_validation is False
 
 
 def main() -> None:
@@ -334,7 +446,11 @@ def main() -> None:
     else:
         raise AssertionError("unapproved GPX URL was accepted")
 
-    asyncio.run(run_async_tests())
+    with patch(
+        "app.services.running_route_service.get_settings",
+        return_value=make_route_settings(),
+    ):
+        asyncio.run(run_async_tests())
     print("running Durunubi tests: OK")
 
 

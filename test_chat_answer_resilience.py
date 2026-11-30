@@ -1,6 +1,8 @@
 import asyncio
 from types import SimpleNamespace
 
+import pytest
+
 import app.services.chat_answer_service as service
 from app.routers.health_router import chat_health_check
 from app.schemas.chat import (
@@ -199,6 +201,138 @@ async def _run_all() -> None:
 def main() -> None:
     asyncio.run(_run_all())
     print("Chat answer resilience 테스트: OK")
+
+
+def test_existing_chat_answer_resilience() -> None:
+    main()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("model", ["gpt-5", "gpt-4.1-mini"])
+async def test_general_chat_preserves_privacy_and_model_compatibility(
+    monkeypatch, model,
+) -> None:
+    calls = []
+
+    class Responses:
+        async def create(self, **kwargs):
+            calls.append(kwargs)
+            return SimpleNamespace(
+                status="completed",
+                incomplete_details=None,
+                output_text="기술 설명이에요. test@example.com 010-1234-5678",
+            )
+
+    monkeypatch.setattr(
+        service, "_get_client", lambda: SimpleNamespace(responses=Responses())
+    )
+    monkeypatch.setattr(service, "get_settings", lambda: SimpleNamespace(
+        openai_model=model, chat_openai_timeout_seconds=1.0,
+    ))
+    answer = await service.answer_general_chat(
+        "파이썬 설명을 부탁해요. test@example.com",
+        history=[ChatHistoryItem(role="user", content="연락처는 010-1234-5678")],
+        character_id="quni",
+    )
+    assert len(calls) == 1
+    assert calls[0]["store"] is False
+    if model == "gpt-5":
+        assert calls[0]["reasoning"] == {"effort": "minimal"}
+    else:
+        assert "reasoning" not in calls[0]
+    assert "일반" in calls[0]["instructions"]
+    assert "의료" in calls[0]["instructions"]
+    assert "다정한" in calls[0]["instructions"]
+    assert "파이썬" in calls[0]["input"]
+    for raw in ("test@example.com", "010-1234-5678"):
+        assert raw not in calls[0]["input"]
+        assert raw not in answer
+    assert "[EMAIL_REMOVED]" in answer
+    assert "[PHONE_REMOVED]" in answer
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("failure", ["empty", "incomplete", "timeout", "exception"])
+async def test_general_chat_failure_is_nonempty_private_and_not_retried(
+    monkeypatch, caplog, failure,
+) -> None:
+    calls = []
+    private_text = "synthetic-private-provider-text"
+
+    class Responses:
+        async def create(self, **kwargs):
+            calls.append(kwargs)
+            if failure == "timeout":
+                await asyncio.sleep(0.05)
+            if failure == "exception":
+                raise RuntimeError(private_text)
+            return SimpleNamespace(
+                status="incomplete" if failure == "incomplete" else "completed",
+                incomplete_details=SimpleNamespace(reason="max_output_tokens"),
+                output_text=private_text if failure == "incomplete" else "  ",
+            )
+
+    monkeypatch.setattr(
+        service, "_get_client", lambda: SimpleNamespace(responses=Responses())
+    )
+    monkeypatch.setattr(service, "get_settings", lambda: SimpleNamespace(
+        openai_model="gpt-5", chat_openai_timeout_seconds=0.01,
+    ))
+    service._reset_chat_answer_resilience_for_tests()
+    try:
+        answer = await service.answer_general_chat("파이썬이 무엇이야?")
+        assert len(calls) == 1
+        assert answer.strip()
+        assert "잠시 후" in answer
+        assert private_text not in answer
+        assert private_text not in caplog.text
+        stats = service.get_chat_answer_resilience_stats()
+        assert stats["general_fallbacks"] == 1
+        assert stats["incomplete_responses"] == (failure == "incomplete")
+    finally:
+        service._reset_chat_answer_resilience_for_tests()
+
+
+@pytest.mark.asyncio
+async def test_public_course_name_survives_context_while_pattern_pii_is_redacted(
+    monkeypatch,
+) -> None:
+    calls = []
+    context = {
+        "running": {
+            "name": "한강시민공원 순환 코스",
+            "note": "연락처 test@example.com 010-1234-5678",
+        }
+    }
+    minimized = service._safe_context_dict(context, max_chars=2000)
+    assert minimized["running"]["name"] == "한강시민공원 순환 코스"
+
+    class Responses:
+        async def create(self, **kwargs):
+            calls.append(kwargs)
+            return SimpleNamespace(
+                status="completed", incomplete_details=None,
+                output_text="저장된 러닝 코스에 관한 안내예요.",
+            )
+
+    monkeypatch.setattr(
+        service, "_get_client", lambda: SimpleNamespace(responses=Responses())
+    )
+    monkeypatch.setattr(service, "get_settings", lambda: SimpleNamespace(
+        openai_model="gpt-5", chat_openai_timeout_seconds=1.0,
+    ))
+    answer = await service.answer_exercise_question(
+        message="저장된 러닝 코스를 설명해 줘",
+        metric_statuses={},
+        exercise_summary=context,
+    )
+    assert answer == "저장된 러닝 코스에 관한 안내예요."
+    assert len(calls) == 1
+    assert "한강시민공원 순환 코스" in calls[0]["input"]
+    assert "test@example.com" not in calls[0]["input"]
+    assert "010-1234-5678" not in calls[0]["input"]
+    assert "[EMAIL_REMOVED]" in calls[0]["input"]
+    assert "[PHONE_REMOVED]" in calls[0]["input"]
 
 
 if __name__ == "__main__":

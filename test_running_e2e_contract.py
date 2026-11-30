@@ -39,7 +39,7 @@ def main() -> None:
         case_name = (
             "generation_required"
             if request.distance_option == "10km"
-            else "official_metadata_recommendation"
+            else "official_gpx_recommendation"
         )
         return RunningCourseRecommendationResponse.model_validate(
             examples[case_name]["response"]
@@ -123,13 +123,13 @@ def main() -> None:
             official = client.get(
                 "/running/courses/recommend",
                 params=examples[
-                    "official_metadata_recommendation"
+                    "official_gpx_recommendation"
                 ]["request"],
                 headers=headers,
             )
             assert official.status_code == 200
             assert official.json() == examples[
-                "official_metadata_recommendation"
+                "official_gpx_recommendation"
             ]["response"]
 
             missing = client.get(

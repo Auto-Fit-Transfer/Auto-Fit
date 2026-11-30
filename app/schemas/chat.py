@@ -1,7 +1,8 @@
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 from uuid import UUID
 
 from pydantic import (
+    AfterValidator,
     BaseModel,
     ConfigDict,
     Field,
@@ -30,6 +31,33 @@ from app.schemas.exercise_session_analysis import (
 from app.schemas.running import (
     RunningDistanceOption,
 )
+
+
+CHAT_ANSWER_MAX_NON_WHITESPACE = 300
+
+
+def limit_chat_answer_text(value: str) -> str:
+    """Limit answer bodies by Unicode characters, excluding whitespace.
+
+    Do not truncate advice: even complete opening sentences can omit later
+    safety conditions. Action payloads and source data remain untouched.
+    """
+    if sum(not char.isspace() for char in value) <= CHAT_ANSWER_MAX_NON_WHITESPACE:
+        return value
+
+    return "답변을 300자 안으로 정리하지 못했어요. 궁금한 내용을 한 가지씩 물어봐 주세요."
+
+
+ChatAnswerText = Annotated[
+    str,
+    AfterValidator(limit_chat_answer_text),
+    Field(
+        description="공백·줄바꿈·탭을 제외한 최대 300자의 답변 본문",
+        json_schema_extra={
+            "x-max-non-whitespace-characters": CHAT_ANSWER_MAX_NON_WHITESPACE,
+        },
+    ),
+]
 
 
 ChatIntent = Literal[
@@ -472,7 +500,7 @@ class ChatIntentResult(BaseModel):
 class ChatResponse(BaseModel):
     intent: ChatIntent
 
-    message: str
+    message: ChatAnswerText
 
     action: ChatAction | None = None
 
@@ -563,7 +591,7 @@ class BackendChatResponse(BaseModel):
     기존 Backend가 기대하는 응답 계약.
     """
 
-    answer: str
+    answer: ChatAnswerText
 
     model: str
 

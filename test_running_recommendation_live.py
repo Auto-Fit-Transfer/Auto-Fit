@@ -22,10 +22,15 @@ async def main() -> None:
         )
     )
 
-    assert response.status == "matched"
     assert "담양" in response.resolved_region
     courses = response.courses
-    assert courses
+    if not courses:
+        assert response.status == "generation_required"
+        assert response.generation_recommended is True
+        print("No eligible GPX course; empty recommendation contract: OK")
+        return
+    assert response.status == "matched"
+    assert response.generation_recommended is False
     assert all(
         response.distance_min_km
         <= course.distance_km
@@ -33,11 +38,12 @@ async def main() -> None:
         for course in courses
     )
     assert all(
-        course.source.source_type == "official_metadata"
+        course.source.source_type == "official_gpx"
         for course in courses
     )
     assert all(
-        course.requires_route_validation is True
+        course.requires_route_validation is False
+        and course.geometry_status == "verified_polyline"
         for course in courses
     )
 
@@ -46,6 +52,7 @@ async def main() -> None:
         pace_minutes_per_km=6.5,
     )
     assert detail.course_id == courses[0].course_id
+    assert len(detail.path) >= 2
     assert detail.estimated_duration_minutes > 0
     print(
         "running recommendation/detail live test: OK "
