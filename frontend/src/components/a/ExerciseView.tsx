@@ -1,7 +1,9 @@
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
+import { ActivityIndicator, Image, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import DownIcon from '@/assets/icons/common/chevrons/Down.svg';
+import UpIcon from '@/assets/icons/common/chevrons/Up.svg';
 import BackIcon from '@/assets/icons/ui/caret-left.svg';
 import CaretRightIcon from '@/assets/icons/ui/caret-right.svg';
 import { Text } from '@/src/components/common';
@@ -21,17 +23,22 @@ export interface ExerciseViewProps {
     title: string;
     meta?: string;
     detail?: { label: string; onPress: () => void };
-    moves: { key: string; name: string; detail: string }[];
+    moves: { key: string; name: string; detail: string; picture?: string | null }[];
   } | null;
   main: { label: string; onPress: () => void; busy?: boolean; disabled?: boolean };
   links: { label: string; onPress: () => void }[];
   more: { key: string; title: string; detail?: string; onPress: () => void }[];
   error?: { text: string; onRetry: () => void } | null;
   onBack: () => void;
+  // a-exercise.html's "오늘 컨디션은 어때요?": another feel makes the routine again with the same time and place
+  feel?: { options: string[]; value: string; busy: string | null; onPick: (feel: string) => void } | null;
 }
 
-export function ExerciseView({ who, tierIndex, kinds, say, plan, main, links, more, error, onBack }: ExerciseViewProps) {
+export function ExerciseView({ who, tierIndex, kinds, say, plan, main, links, more, error, onBack, feel }: ExerciseViewProps) {
   const [sayOpen, setSayOpen] = useState(false);
+  // as the design, the first move stands open with its demo; a tap opens another ('' = all closed)
+  const [openKey, setOpenKey] = useState<string | null>(null);
+  const open = openKey ?? plan?.moves.find((move) => move.picture)?.key ?? null;
   const { colors } = useAppTheme();
   const styles = useThemedStyles(createStyles);
   const insets = useSafeAreaInsets();
@@ -98,6 +105,29 @@ export function ExerciseView({ who, tierIndex, kinds, say, plan, main, links, mo
           </Pressable>
         ) : null}
 
+        {feel ? (
+          <View style={styles.feel}>
+            <Text style={styles.small}>오늘 컨디션은 어때요?</Text>
+            <View accessibilityRole="radiogroup" style={styles.seg}>
+              {feel.options.map((option) => {
+                const on = (feel.busy ?? feel.value) === option;
+                return (
+                  <Pressable
+                    accessibilityRole="radio"
+                    accessibilityState={{ busy: feel.busy === option, checked: on, disabled: Boolean(feel.busy) }}
+                    disabled={Boolean(feel.busy)}
+                    key={option}
+                    onPress={() => feel.onPick(option)}
+                    style={({ pressed }) => [styles.segButton, on && styles.segOn, pressed && styles.pressed]}
+                  >
+                    {feel.busy === option ? <ActivityIndicator color={colors.onPrimary} size="small" /> : <Text style={styles.segText}>{option}</Text>}
+                  </Pressable>
+                );
+              })}
+            </View>
+          </View>
+        ) : null}
+
         {plan ? (
           <View style={styles.card}>
             <View style={styles.planHead}>
@@ -115,10 +145,29 @@ export function ExerciseView({ who, tierIndex, kinds, say, plan, main, links, mo
                 </Pressable>
               ) : null}
             </View>
-            {plan.moves.map((move) => (
-              <View key={move.key} style={styles.move}>
-                <Text style={styles.moveName}>{move.name}</Text>
-                <Text style={styles.small}>{move.detail}</Text>
+            {plan.moves.map((move, index) => (
+              <View key={move.key} style={styles.moveWrap}>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityState={{ expanded: open === move.key }}
+                  disabled={!move.picture}
+                  onPress={() => setOpenKey(open === move.key ? '' : move.key)}
+                  style={styles.move}
+                >
+                  <View style={styles.no}>
+                    <Text style={styles.noText}>{index + 1}</Text>
+                  </View>
+                  <View style={styles.moveCopy}>
+                    <Text style={styles.moveName}>{move.name}</Text>
+                    <Text style={styles.small}>{move.detail}</Text>
+                  </View>
+                  {move.picture ? (open === move.key ? <UpIcon color={colors.ink} height={18} width={18} /> : <DownIcon color={colors.ink} height={18} width={18} />) : null}
+                </Pressable>
+                {open === move.key && move.picture ? (
+                  <View style={styles.demo}>
+                    <Image accessibilityLabel={`${move.name} 시범`} resizeMode="contain" source={{ uri: move.picture }} style={styles.demoImage} />
+                  </View>
+                ) : null}
               </View>
             ))}
           </View>
@@ -216,17 +265,23 @@ function createStyles({ colors }: AppTheme) {
     small: { ...p12, color: colors.textSecondary },
     mini: { ...outline, borderRadius: 10, boxShadow: '0 3px 0 rgba(32, 35, 63, 0.3)', height: 32, justifyContent: 'center', paddingHorizontal: 10 },
     miniText: { ...p12, color: colors.ink },
+    feel: { gap: 8 },
+    moveWrap: { borderTopColor: colors.track, borderTopWidth: 2 },
+    moveCopy: { flex: 1, gap: 2, minWidth: 0 },
+    no: { ...outline, alignItems: 'center', backgroundColor: colors.primaryLight, borderRadius: 10, height: 32, justifyContent: 'center', width: 32 },
+    noText: { ...p12, color: colors.ink, fontFamily: fontFamilies.galmuri11Bold },
+    // the demo GIFs have white baked in
+    demo: { ...outline, backgroundColor: '#FFFFFF', borderRadius: 14, height: 170, marginBottom: 12, marginLeft: 44, overflow: 'hidden' },
+    demoImage: { height: '100%', width: '100%' },
     move: {
       alignItems: 'center',
-      borderTopColor: colors.track,
-      borderTopWidth: 2,
       flexDirection: 'row',
       gap: 12,
       justifyContent: 'space-between',
       minHeight: 48,
       paddingVertical: 10,
     },
-    moveName: { ...p15, color: colors.ink, flex: 1 },
+    moveName: { ...p15, color: colors.ink },
 
     go: {
       alignItems: 'center',

@@ -6,6 +6,7 @@ import { Alert } from 'react-native';
 
 import { getExerciseApiErrorMessage } from '@/src/api/exercise';
 import { getHabitTierProgress } from '@/src/api/tier';
+import { FEELS } from '@/src/components/a/ConditionView';
 import { ExerciseView, type ExerciseViewProps } from '@/src/components/a/ExerciseView';
 import { HealthGoalSheet } from '@/src/components/my/HealthGoalSheet';
 import { WHO_KEY, whoList, type Who } from '@/src/components/a/sprites';
@@ -21,7 +22,25 @@ export default function ExerciseScreen() {
   const {
     homeError, homeLoadState, homeMetrics, latestSession, refreshHome,
     resultRecordCompleted, routine: loadedRoutine, startRoutine, status,
+    condition: savedCondition, generateRoutine,
   } = useExerciseRoutine();
+  const [feelBusy, setFeelBusy] = useState<string | null>(null);
+  // another feel makes today's routine again with the time and place it was made with; without them, the full form
+  const pickFeel = async (feel: string) => {
+    if (feelBusy || feel === savedCondition.condition) return;
+    if (savedCondition.availableMinutes === null || savedCondition.location === null) {
+      router.push('/exercise/condition');
+      return;
+    }
+    setFeelBusy(feel);
+    try {
+      await generateRoutine({ ...savedCondition, condition: feel });
+    } catch (error) {
+      Alert.alert('맞춤 운동을 다시 만들지 못했어요', getExerciseApiErrorMessage(error));
+    } finally {
+      setFeelBusy(null);
+    }
+  };
   const { beginSession } = useExerciseSession();
   // The context keeps the last recommendation even when it was made on an earlier day.
   const routine = status === 'not-created' ? null : loadedRoutine;
@@ -86,7 +105,10 @@ export default function ExerciseScreen() {
           routine.estimatedCalories == null ? null : `약 ${routine.estimatedCalories}kcal`,
         ].filter(Boolean).join(' · '),
         detail: status === 'ready' && !hasPlan ? { label: '자세히', onPress: () => router.push('/exercise/summary') } : undefined,
-        moves: routine.exercises.map((exercise) => ({ key: exercise.id, name: exercise.name, detail: exercise.prescription })),
+        moves: routine.exercises.map((exercise) => {
+          const picture = exercise.demoGifUrl ?? exercise.thumbnailUrl;
+          return { key: exercise.id, name: exercise.name, detail: exercise.prescription, picture: picture && /^https:[/][/]/i.test(picture) ? picture : null };
+        }),
       }
     : null;
 
@@ -113,6 +135,7 @@ export default function ExerciseScreen() {
       <StatusBar style="dark" />
       <ExerciseView
         error={homeError ? { text: homeError, onRetry: () => void refreshHome() } : null}
+        feel={routine && status === 'ready' && !hasPlan ? { options: FEELS, value: savedCondition.condition, busy: feelBusy, onPick: (feel) => void pickFeel(feel) } : null}
         kinds={[
           { label: '오늘의 운동', selected: true, onPress: () => undefined },
           { label: '러닝', onPress: () => router.push('/exercise/running') },

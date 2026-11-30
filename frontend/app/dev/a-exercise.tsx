@@ -12,6 +12,7 @@ export default function AExerciseSample() {
   const done = state === 'done';
   return (
     <ExerciseView
+      feel={done || none ? null : { options: ['좋음', '보통', '피곤해요', '안 좋아요'], value: '보통', busy: null, onPick: () => undefined }}
       kinds={[
         { label: '오늘의 운동', selected: true, onPress: nothing },
         { label: '러닝', onPress: nothing },

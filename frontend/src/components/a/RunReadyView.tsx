@@ -5,7 +5,9 @@ import { Text, TextInput } from '@/src/components/common';
 import { useAppTheme, useThemedStyles, type AppTheme } from '@/src/theme';
 
 import { aForm } from './form';
-import { KindsBar } from './RunParts';
+import type { RunningCoordinate } from '@/src/api/running';
+
+import { KindsBar, RoutePicture } from './RunParts';
 
 export type RunTab = 'rec' | 'mine';
 export interface RunCourseRow {
@@ -35,6 +37,9 @@ export function RunReadyView({
   onFind,
   onTab,
   onFree,
+  picked = 0,
+  onPick,
+  map,
 }: {
   kinds: { label: string; selected?: boolean; onPress: () => void }[];
   // A run that was left unfinished: what it was and the way back into it.
@@ -53,6 +58,10 @@ export function RunReadyView({
   onFind: () => void;
   onTab: (tab: RunTab) => void;
   onFree: () => void;
+  // a-running.html: the picked row's route on a map at the top of the list, and one big button that opens it
+  picked?: number;
+  onPick?: (index: number) => void;
+  map?: { points: RunningCoordinate[]; tag: string } | null;
 }) {
   const { colors } = useAppTheme();
   const styles = useThemedStyles(createStyles);
@@ -108,6 +117,12 @@ export function RunReadyView({
       </View>
 
       <View style={styles.list}>
+        {map && map.points.length >= 2 && rows.length > 0 && !(finding && tab === 'rec') ? (
+          <View>
+            <RoutePicture label={`${rows[picked]?.name ?? '코스'} 경로`} points={map.points} style={styles.map} />
+            <Text style={styles.mapTag}>{map.tag}</Text>
+          </View>
+        ) : null}
         <View style={styles.tabs}>
           {(
             [
@@ -130,11 +145,12 @@ export function RunReadyView({
           <ScrollView contentContainerStyle={styles.rows} showsVerticalScrollIndicator={false}>
             {rows.map((row, index) => (
               <Pressable
-                accessibilityLabel={`${row.name} 코스 보기`}
+                accessibilityLabel={onPick ? `${row.name} 고르기` : `${row.name} 코스 보기`}
                 accessibilityRole="button"
+                accessibilityState={onPick ? { selected: index === picked } : undefined}
                 key={row.key}
-                onPress={row.onPress}
-                style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
+                onPress={onPick ? () => onPick(index) : row.onPress}
+                style={({ pressed }) => [styles.row, onPick && index === picked && styles.rowOn, pressed && styles.rowPressed]}
               >
                 <Text style={styles.no}>{index + 1}</Text>
                 <View style={styles.rowCopy}>
@@ -157,6 +173,11 @@ export function RunReadyView({
       {/* With rows shown, what a search said (nothing found, or why it failed) still has to be read. */}
       {message && rows.length > 0 && tab === 'rec' ? <Text style={[styles.note, styles.center]}>{message}</Text> : null}
 
+      {onPick && rows[picked] && !(finding && tab === 'rec') ? (
+        <Pressable accessibilityRole="button" onPress={rows[picked].onPress} style={({ pressed }) => [styles.bigGo, pressed && styles.goPressed]}>
+          <Text style={styles.bigGoText}>이 코스로 달리기</Text>
+        </Pressable>
+      ) : null}
       <Pressable accessibilityRole="button" hitSlop={14} onPress={onFree} style={styles.free}>
         <Text style={styles.link}>코스 없이 달리기</Text>
       </Pressable>
@@ -221,6 +242,11 @@ function createStyles({ colors }: AppTheme) {
     rowCopy: { flex: 1, gap: 2, minWidth: 0 },
     none: { alignItems: 'center', flex: 1, justifyContent: 'center', padding: 16 },
     free: { alignItems: 'center', height: 44, justifyContent: 'center' },
+    map: { borderBottomColor: colors.ink, borderBottomWidth: 2, borderRadius: 0, height: 200 },
+    mapTag: { ...a.p12, backgroundColor: colors.surface, borderColor: colors.ink, borderRadius: 999, borderWidth: 2, color: colors.ink, left: 10, overflow: 'hidden', paddingHorizontal: 10, paddingVertical: 5, position: 'absolute', top: 10 },
+    rowOn: { backgroundColor: colors.primaryLight, borderColor: colors.ink },
+    bigGo: { ...a.go, marginTop: 4 },
+    bigGoText: a.goText,
     link: a.link,
   } as const;
 }

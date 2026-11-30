@@ -8,7 +8,7 @@ import { RunSetup, type RunCondition, type RunIntensity } from '@/src/components
 import { RunReadyView, type RunTab } from '@/src/components/a/RunReadyView';
 import { AppBottomSheet, Text } from '@/src/components/common';
 import { runClock, runKm } from '@/src/features/a/runFormat';
-import { courseDifficultyLabel, courseNeverDrawable, hasRenderablePath } from '@/src/features/running/courseRoute';
+import { courseDifficultyLabel, courseNeverDrawable, hasRenderablePath, routePoints } from '@/src/features/running/courseRoute';
 import { useThemedStyles, type AppTheme } from '@/src/theme';
 
 const distanceOptions: RunningDistanceOption[] = ['3km', '5km', '10km'];
@@ -33,6 +33,9 @@ export default function RunningRecommendations() {
   const [loading, setLoading] = useState(false);
   const [tab, setTab] = useState<RunTab>('rec');
   const [freeOpen, setFreeOpen] = useState(false);
+  // the row picked in the list, drawn on the map above it (a-running.html); the found courses' details carry the route
+  const [picked, setPicked] = useState(0);
+  const [details, setDetails] = useState<Record<string, RunningCourse>>({});
   useFocusEffect(useCallback(() => {
     let active = true;
     void getActiveRunningSession().then((result) => {
@@ -54,16 +57,18 @@ export default function RunningRecommendations() {
       // The list carries no route coordinates, so each course is read once to leave out the ones that can't be drawn
       // (they could be neither kept nor run). A course whose details fail to load stays: its screen says why.
       const listed = result.courses ?? [];
-      const drawable = await Promise.all(listed.map(async (course) => {
-        if (!course.course_id) return true;
+      const read = await Promise.all(listed.map(async (course) => {
+        if (!course.course_id) return null;
         try {
           const detail = await getRunningCourseDetail(course.course_id);
-          return !courseNeverDrawable(detail.course ?? detail);
+          return detail.course ?? detail;
         } catch {
-          return true;
+          return null;
         }
       }));
-      const found = listed.filter((_, index) => drawable[index]);
+      const found = listed.filter((_, index) => !read[index] || !courseNeverDrawable(read[index]));
+      setDetails(Object.fromEntries(listed.flatMap((course, index) => (course.course_id && read[index] ? [[course.course_id, read[index]]] : []))));
+      setPicked(0);
       setCourses(found);
       if (!found.length) setMessage('이 조건에 맞는 공식 코스가 없어요. 시·구 이름이나 다른 거리로 찾아보세요.');
     } catch (cause) {
@@ -124,6 +129,12 @@ export default function RunningRecommendations() {
 
   return <>
     <RunReadyView
+      map={(() => {
+        const course = tab === 'rec' ? (courses[picked]?.course_id ? details[courses[picked].course_id] : undefined) : savedCourses[picked]?.snapshot;
+        return course ? { points: routePoints(course), tag: tab === 'rec' ? ['공식 코스', courseDifficultyLabel(course.difficulty)].filter(Boolean).join(' · ') : '저장한 코스' } : null;
+      })()}
+      onPick={setPicked}
+      picked={picked}
       active={activeSession ? {
         detail: `${runKm(activeSession.distance_meters)}km · ${runClock(activeSession.elapsed_seconds)}`,
         onResume: () => router.push({ pathname: '/exercise/run-live', params: { sessionId: activeSession.running_session_id } }),
@@ -143,7 +154,7 @@ export default function RunningRecommendations() {
       onFind={() => void search()}
       onFree={() => { setStartMessage(''); setFreeOpen(true); }}
       onRegion={setRegion}
-      onTab={setTab}
+      onTab={(next) => { setTab(next); setPicked(0); }}
       region={region}
       rows={rows}
       tab={tab}

@@ -30,6 +30,7 @@ export default function ARunSample() {
   const [region, setRegion] = useState(state === 'empty' ? '' : '잠실');
   const [distance, setDistance] = useState('5km');
   const [tab, setTab] = useState<RunTab>('rec');
+  const [picked, setPicked] = useState(0);
   const [free, setFree] = useState(state === 'free');
   const [condition, setCondition] = useState<RunCondition>('normal');
   const [intensity, setIntensity] = useState<RunIntensity>('moderate');
@@ -81,6 +82,9 @@ export default function ARunSample() {
     <>
       <RunReadyView
         active={state === 'resume' ? { detail: '2.31km · 15:24', onResume: nothing } : null}
+        map={none ? null : { points: path, tag: '공식 코스 · 쉬움' }}
+        onPick={setPicked}
+        picked={picked}
         counts={{ rec: none ? 0 : found.length, mine: none ? 0 : kept.length }}
         distance={distance}
         distances={['3km', '5km', '10km']}
