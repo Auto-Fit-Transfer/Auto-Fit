@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type PropsWithChildren, type ReactNod
 import {
   Animated,
   Easing,
+  Keyboard,
   Modal,
   Platform,
   Pressable,
@@ -73,6 +74,15 @@ export function AppBottomSheet({
   const [contentHeight, setContentHeight] = useState(0);
   const [footerHeight, setFooterHeight] = useState(0);
   const [lockedViewportHeight] = useState(windowHeight);
+  // The keyboard pushes the sheet up and the sheet's content then scrolls (11/30 iPhone: the health goal's fields sat
+  // under the keyboard with no way to reach them). The web has no such keyboard.
+  const [keyboard, setKeyboard] = useState(0);
+  useEffect(() => {
+    if (Platform.OS === 'web' || !visible) return;
+    const show = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow', (event) => setKeyboard(event.endCoordinates.height));
+    const hide = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide', () => setKeyboard(0));
+    return () => { show.remove(); hide.remove(); };
+  }, [visible]);
 
   const layoutViewportHeight = preserveViewportHeightWhileVisible
     ? lockedViewportHeight
@@ -171,7 +181,7 @@ export function AppBottomSheet({
     };
   }, [lockBackgroundScroll, modalVisible]);
 
-  const sheetBottomPadding = Math.max(insets.bottom, spacing.lg);
+  const sheetBottomPadding = keyboard ? spacing.lg : Math.max(insets.bottom, spacing.lg);
   const availableContentHeight = Math.max(
     0,
     sheetHeight - contentTop - footerHeight - sheetBottomPadding,
@@ -209,6 +219,7 @@ export function AppBottomSheet({
     scrollable === true || contentOverflows ? (
       <ScrollView
         contentContainerStyle={[styles.content, contentStyle]}
+        keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
         keyboardShouldPersistTaps={keyboardShouldPersistTaps}
         onContentSizeChange={scrollsOnlyWhenOverflowing ? handleContentSizeChange : undefined}
         onLayout={scrollsOnlyWhenOverflowing ? handleScrollLayout : undefined}
@@ -221,6 +232,8 @@ export function AppBottomSheet({
     ) : (
       <View
         onLayout={scrollsOnlyWhenOverflowing ? handleStaticContentLayout : undefined}
+        // a tap on the sheet outside a field puts the keyboard away (a number pad has no return key)
+        onStartShouldSetResponder={() => { if (keyboard) Keyboard.dismiss(); return false; }}
         style={[styles.content, contentStyle]}
       >
         {children}
@@ -267,6 +280,7 @@ export function AppBottomSheet({
       ),
     },
     { paddingBottom: sheetBottomPadding },
+    keyboard > 0 && { marginBottom: keyboard, maxHeight: Math.max(0, layoutViewportHeight - keyboard - insets.top - spacing.sm) },
     sheetStyle,
   ];
 

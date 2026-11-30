@@ -186,6 +186,7 @@ export function HealthGoalSheet({ visible, onClose }: Props) {
             maxLength={200}
             onChangeText={(value) => { setDetail(value); touch(); }}
             placeholder="예: 결혼식 준비를 위한 체지방 감량"
+            returnKeyType="done"
             value={detail}
           />
           <View style={styles.pair}>
